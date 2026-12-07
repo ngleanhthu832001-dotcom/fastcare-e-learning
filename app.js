@@ -4278,21 +4278,21 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         if(!d.slides.length)return;
         openGenDeck({title:'Kiến thức Laptop · '+g.name,slides:d.slides,alts:d.alts,note:'Xem hết '+d.slides.length+' slide của '+g.name+' nhé.',lessonId:'laptop-nhom-'+g.week});
       }
-      /* Bộ 10 câu quiz Nhóm 1 Laptop — BẢN NHÁP v2 (Kem chốt bố cục 09:41, duyệt 'Okie nhé' 09:45):
-         10 câu = 5 bài x 2 câu; 6 câu lý thuyết (Câu 1-6) + 4 câu thực tiễn tình huống (Câu 7-10).
-         Phân bổ: Bài 1: 2 lý thuyết · Bài 2: 2 lý thuyết · Bài 3: 1 lý thuyết + 1 thực tiễn ·
-         Bài 4: 1 lý thuyết + 1 thực tiễn · Bài 5: 2 thực tiễn. Key: 1B-2C-3A-4D-5B-6D-7A-8C-9B-10D.
+      /* Bộ 10 câu quiz Nhóm 1 Laptop — BẢN v3 (Kem sửa nội dung 13:10 ngày 07/12):
+         10 câu bám sát 5 bài; 6 câu lý thuyết (Câu 1-6) + 4 câu thực tiễn tình huống (Câu 7-10).
+         Phân bổ: Bài 1: 2 lý thuyết · Bài 2: 2 lý thuyết + 1 thực tiễn · Bài 3: 1 lý thuyết ·
+         Bài 4: 1 lý thuyết + 1 thực tiễn · Bài 5: 2 thực tiễn. Key: 1B-2C-3A-4D-5A-6D-7C-8C-9A-10D.
          XP = điểm cao nhất, tối đa 10 XP (theo quy tắc 8/10). */
       var LAPTOP_QUIZ=[
         {q:'1. RAM trong laptop có chức năng gì?',o:['A. Lưu trữ dữ liệu lâu dài thay cho ổ cứng','B. Bộ nhớ tạm, hỗ trợ đa nhiệm, tăng tốc độ xử lý','C. Hiển thị hình ảnh lên màn hình','D. Cung cấp nguồn cho toàn bộ máy'],a:1},
         {q:'2. Khi nâng cấp ổ cứng cho laptop, KTV cần xác định điều gì trước khi chọn ổ mới?',o:['A. Màu sắc và thương hiệu của ổ cứng','B. Độ phân giải màn hình của máy','C. Chuẩn ổ máy hỗ trợ: 2.5 inch, M.2 SATA hay M.2 NVMe','D. Dung lượng pin của máy'],a:2},
         {q:'3. Dòng laptop Gaming khác dòng laptop Văn phòng ở những điểm nào?',o:['A. Cấu hình cao, tản nhiệt lớn, xử lý đồ hoạ mạnh, nhiều cổng kết nối','B. Thiết kế mỏng nhẹ, tiết kiệm pin, dễ mang theo','C. Chỉ dùng để học tập và làm văn bản','D. Không có quạt tản nhiệt, chạy hoàn toàn im lặng'],a:0},
         {q:'4. Muốn xác định đúng dòng máy và cấu hình của một laptop, KTV nên kiểm tra ở đâu?',o:['A. Chỉ cần nhìn màu vỏ máy là biết','B. Chỉ cần hỏi khách dùng máy để làm gì','C. Đo kích thước màn hình là đủ','D. Xem Model (Series) dưới đáy máy hoặc trong BIOS/System, tra cứu trên website hãng'],a:3},
-        {q:'5. Khi đọc thông số CPU, "xung nhịp" (Clock) cho biết điều gì?',o:['A. Số lõi xử lý của CPU','B. Tốc độ xử lý, đơn vị GHz','C. Mức tiêu thụ điện của CPU','D. Dung lượng bộ nhớ đệm Cache'],a:1},
-        {q:'6. GPU onboard (đồ hoạ tích hợp) khác GPU rời (đồ hoạ độc lập) ở điểm nào?',o:['A. GPU onboard là chip đồ hoạ riêng, có VRAM riêng','B. GPU onboard chỉ có trên laptop gaming','C. GPU rời không cần tản nhiệt','D. GPU onboard tích hợp trong CPU, dùng chung RAM hệ thống; GPU rời là chip riêng với VRAM riêng, hiệu năng mạnh hơn'],a:3},
-        {q:'7. Anh A cần xử lý CPU cho laptop của khách. Anh tra cứu và thấy CPU trên máy là loại hàn cố định (Onboard) trên mainboard. Anh nên làm gì?',o:['A. Không tự ý thay CPU hàn (BGA); tư vấn khách giải pháp phù hợp hoặc chuyển kỹ thuật phần cứng chuyên sâu','B. Dùng máy khò tháo CPU ra thay con khác','C. Thay cả mainboard mới luôn không cần hỏi khách','D. Bảo khách tự mua CPU khác về thay'],a:0},
+        {q:'5. Cách nhận biết thông số của CPU là?',o:['A. Xem trong Windows: Task Manager','B. Xem dung lượng ổ cứng còn trống trong This PC','C. Xem độ phân giải màn hình trong Settings → Display','D. Mở nắp máy ra, đọc thông số in trên mặt chip CPU'],a:0},
+        {q:'6. GPU onboard (đồ hoạ tích hợp) khác GPU rời (đồ hoạ độc lập) ở điểm nào?',o:['A. GPU là chip đồ hoạ riêng','B. GPU onboard chỉ có trên laptop gaming','C. GPU rời không cần tản nhiệt','D. GPU onboard tích hợp trong CPU, dùng chung RAM hệ thống; GPU rời là chip riêng với VRAM riêng, hiệu năng mạnh hơn'],a:3},
+        {q:'7. Khách mang máy tới chọn dịch vụ vệ sinh tra keo tản nhiệt. Để xác định được dòng máy đó là máy Gaming hay máy dành cho Văn phòng - Kỹ thuật viên cần dựa vào đâu để xác định?',o:['A. Dựa vào ổ RAM của máy','B. Dựa vào số quạt trên máy đó','C. Model máy - thông tin cấu hình','D. Cả B và C đúng'],a:2},
         {q:'8. Khách dùng laptop văn phòng (chỉ có GPU onboard) để chơi game nặng và dựng video 4K, máy giật lag liên tục. Anh A nên tư vấn thế nào?',o:['A. Bảo khách cài thêm RAM là chơi game nặng được','B. Bảo khách tắt hết ứng dụng rồi chơi tiếp','C. GPU onboard chỉ đáp ứng tác vụ thông thường; muốn chơi game/dựng phim nặng cần máy có GPU rời','D. Thay màn hình độ phân giải cao hơn'],a:2},
-        {q:'9. Laptop của khách không lên nguồn. Anh A đo nguồn vào và thấy adapter vẫn ra đủ 19V. Bước kiểm tra tiếp theo theo quy trình là gì?',o:['A. Thay pin mới ngay','B. Đo các đường nguồn chính trên mainboard (3.3V, 5V, 1.05V, 1.8V) để tìm điểm chạm/chập','C. Thay màn hình mới','D. Cài lại Windows'],a:1},
+        {q:'9. Laptop của khách không lên nguồn. Anh A đo nguồn vào và thấy adapter vẫn ra đủ 19V. Bước kiểm tra tiếp theo theo quy trình là gì?',o:['A. Test pin mới','B. Cài lại Windows','C. Thay màn hình mới','D. Gửi cho bộ phận Kỹ thuật Phần cứng kiểm tra'],a:0},
         {q:'10. Chị B nhận một ca lỗi mainboard phức tạp: máy nóng, tự tắt, đã kiểm tra nguồn và RAM đều bình thường. Theo phạm vi xử lý theo level, chị nên làm gì?',o:['A. Tháo hết linh kiện ra vệ sinh lại rồi lắp vào','B. Thay mainboard mới luôn không cần chẩn đoán thêm','C. Bảo khách mang máy về dùng tiếp','D. Chuyển ca cho KTV level phù hợp; không tự sửa lỗi phức tạp (chạm sâu, thay BGA) khi chưa đủ chuyên môn'],a:3}
       ];
       function laptopSeenCount(){var raw=lsGet('fc-seen:'+LAPTOP_QUIZ_ID),seen={};try{seen=JSON.parse(raw||'{}')}catch(e){seen={}}return Object.keys(seen).length;}
@@ -4327,7 +4327,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         var passed=best>=passScoreFor(10);
         var locked=isQuizLocked(LAPTOP_QUIZ_ID);
         var h='<section class="quiz" id="laptopQuiz" aria-label="Bài kiểm tra Nhóm 1 Laptop"><h3>Bài kiểm tra · Nhóm 1 — Kiến thức nền tảng Laptop (10 câu)</h3>';
-        h+='<p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 18px">6 câu lý thuyết + 4 câu thực tiễn — 2 câu cho mỗi bài. Đạt từ 8/10 mới tính hoàn thành nhóm, XP = điểm cao nhất (tối đa 10 XP).</p>';
+        h+='<p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 18px">6 câu lý thuyết + 4 câu thực tiễn — bám sát 5 bài Nhóm 1. Đạt từ 8/10 mới tính hoàn thành nhóm, XP = điểm cao nhất (tối đa 10 XP).</p>';
         if(passed)h+='<p style="background:var(--teal-soft);border:1px solid var(--teal);border-radius:12px;padding:12px 14px;font-weight:700">✓ Bạn đã đạt '+best+'/10 — đã hoàn thành Nhóm 1 · +'+best+' XP</p>';
         else if(locked)h+='<p style="background:#fff4e5;border:1px solid #f6d9bc;border-radius:12px;padding:12px 14px;font-weight:700">Bạn đã sai vượt quá số câu cho phép — xem lại hết deck rồi làm lại nhé.</p>';
         else if(hasAttemptFor(LAPTOP_QUIZ_ID))h+='<p style="background:#fff4e5;border:1px solid #f6d9bc;border-radius:12px;padding:12px 14px;font-weight:700">Chưa đạt · cao nhất '+best+'/10 — xem lại hết deck rồi làm lại nhé.</p>';
