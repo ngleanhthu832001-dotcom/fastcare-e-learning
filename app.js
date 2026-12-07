@@ -1727,13 +1727,14 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         }
         var t=document.getElementById('genDeckTitle');if(t)t.textContent=cfg.title||'Deck bài học';
         var nt=document.getElementById('genDeckNote');if(nt)nt.textContent=cfg.note||'';
-        var db=document.getElementById('genDeckDone');if(db)db.textContent=(cfg.lessonId==='chinh-sach-thu-ngan'||cfg.lessonId==='chinh-sach-tu-van'||cfg.lessonId==='thuong-phan-hoi-cam')?'Làm bài kiểm tra →':(cfg.doneLabel||'Đã xem xong →');
+        var db=document.getElementById('genDeckDone');if(db)db.textContent=(cfg.lessonId==='chinh-sach-thu-ngan'||cfg.lessonId==='chinh-sach-tu-van'||cfg.lessonId==='thuong-phan-hoi-cam'||(cfg.lessonId||'').indexOf('laptop-nhom-')===0)?'Làm bài kiểm tra →':(cfg.doneLabel||'Đã xem xong →');
         var _q3tn=document.getElementById('ch3ThuNganQuiz');if(_q3tn)_q3tn.style.display=cfg.lessonId==='chinh-sach-thu-ngan'?'':'none';var _q3tv=document.getElementById('ch3TuVanQuiz');if(_q3tv)_q3tv.style.display=cfg.lessonId==='chinh-sach-tu-van'?'':'none';var _q3tc=document.getElementById('ch3ThuongChungQuiz');if(_q3tc)_q3tc.style.display=cfg.lessonId==='thuong-phan-hoi-cam'?'':'none';
         genDeckRenderDots();genDeckShowSlide(0);
         genDeckOverlay.classList.add('open');document.body.style.overflow='hidden';
+        renderLaptopQuizInOverlay(); /* deck Laptop: chen quiz (hoac goi y khoa) vao slot duoi deck; deck khac: xoa slot */
         var c=document.getElementById('closeGenDeck');if(c)c.focus();
       }
-      function closeGenDeck(){if(!genDeckOverlay)return;genDeckOverlay.classList.remove('open');document.body.style.overflow=''}
+      function closeGenDeck(){if(!genDeckOverlay)return;genDeckOverlay.classList.remove('open');document.body.style.overflow='';var _ls=document.getElementById('laptopQuizSlot');if(_ls)_ls.innerHTML='';/* gỡ quiz Laptop đã chèn khỏi overlay (mở deck khác không còn thấy) */}
       function genDeckSlides(){return genDeckOverlay?genDeckOverlay.querySelectorAll('.deck-slide'):[]}
       function genDeckRenderDots(){
         var w=document.getElementById('genDeckDots');if(!w)return;
@@ -1752,7 +1753,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         var cc=document.getElementById('genDeckCount');if(cc)cc.textContent=(genDeckIdx+1)+' / '+slides.length;
         var pv=document.getElementById('genDeckPrev');var nx=document.getElementById('genDeckNext');
         if(pv)pv.disabled=genDeckIdx===0;if(nx)nx.disabled=genDeckIdx===slides.length-1;
-        var _dk=genDeckCfg&&genDeckCfg.lessonId;if(_dk==='chinh-sach-thu-ngan')_dk=SURVEY3_THU_NGAN_ID;else if(_dk==='chinh-sach-tu-van')_dk=SURVEY3_TU_VAN_ID;else if(_dk==='thuong-phan-hoi-cam')_dk=SURVEY3_THUONG_CHUNG_ID;else if(_dk==='laptop-nhom-1')_dk=LAPTOP_QUIZ_ID;if(_dk)deckSeen(_dk,genDeckIdx,slides.length); /* deck Nhom 1 Laptop (6 slide) -> ghi vao seen cua quiz nhom, nhu mau Chang 3 */
+        var _dk=genDeckCfg&&genDeckCfg.lessonId;if(_dk==='chinh-sach-thu-ngan')_dk=SURVEY3_THU_NGAN_ID;else if(_dk==='chinh-sach-tu-van')_dk=SURVEY3_TU_VAN_ID;else if(_dk==='thuong-phan-hoi-cam')_dk=SURVEY3_THUONG_CHUNG_ID;else if(_dk==='laptop-nhom-1')_dk=LAPTOP_QUIZ_ID;if(_dk){var _deckDone=deckSeen(_dk,genDeckIdx,slides.length);if(_deckDone&&genDeckCfg&&genDeckCfg.lessonId&&(genDeckCfg.lessonId.indexOf('laptop-nhom-')===0))renderLaptopQuizInOverlay();} /* deck Nhom 1 Laptop (6 slide) -> ghi vao seen cua quiz nhom, nhu mau Chang 3; vua xem het deck thi hien quiz trong overlay */
       }
       var _gdClose=document.getElementById('closeGenDeck');if(_gdClose)_gdClose.addEventListener('click',closeGenDeck);
       if(genDeckOverlay)genDeckOverlay.addEventListener('click',function(e){if(e.target===genDeckOverlay)closeGenDeck()});
@@ -1768,6 +1769,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         if(cfg.lessonId==='chinh-sach-thu-ngan'){var _q=document.getElementById('ch3ThuNganQuiz');if(_q)scrollQuizIntoView(_q);return;}
         if(cfg.lessonId==='chinh-sach-tu-van'){var _q2=document.getElementById('ch3TuVanQuiz');if(_q2)scrollQuizIntoView(_q2);return;}
         if(cfg.lessonId==='thuong-phan-hoi-cam'){var _q3=document.getElementById('ch3ThuongChungQuiz');if(_q3)scrollQuizIntoView(_q3);return;}
+        if((cfg.lessonId||'').indexOf('laptop-nhom-')===0){await laptopDeckDone();return;}
         var ok=await markViewed(cfg.lessonId);
         if(cfg.lessonId==='van-hoa-4c-noi-bo'){officeC3Viewed=true;} /* Chặng 3 VP (tu 18/11) */
         if(cfg.lessonId==='muoi-hai-khong'){officeC4Viewed=true;} /* Chặng 4 VP (tu 18/11) */
@@ -2488,7 +2490,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
       }
       function scrollToDeck(kind){
         if(kind==='c4'){closeLesson();openC4();return;}
-        if(kind==='laptop'){var _dc2=document.getElementById('devCareerBody');if(_dc2&&_dc2.scrollIntoView)_dc2.scrollIntoView({behavior:'auto',block:'start'});return;}
+        if(kind==='laptop'){var _ov=document.getElementById('genDeckOverlay');if(_ov&&_ov.classList&&_ov.classList.contains&&_ov.classList.contains('open')){var _sc=_ov.querySelector?_ov.querySelector('.lesson'):null;if(_sc&&_sc.scrollTo)_sc.scrollTo({top:0,behavior:'auto'});else if(_sc)_sc.scrollTop=0;return;}var _dc2=document.getElementById('devCareerBody');if(_dc2&&_dc2.scrollIntoView)_dc2.scrollIntoView({behavior:'auto',block:'start'});return;}
         var ovId=kind==='welcome'?'welcomeOverlay':kind==='c2'?'c2Overlay':kind==='c5'?'c5Overlay':'genDeckOverlay';
         var ov=document.getElementById(ovId);if(!ov)return;
         var sc=ov.querySelector('.lesson')||ov;
@@ -4248,6 +4250,28 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         g.lessons.forEach(function(L){if(L.slide!==undefined){slides.push(LAPTOP_SLIDES[L.slide]);alts.push(L.name);}});
         return{slides:slides,alts:alts};
       }
+      /* Quiz Nhóm 1 Laptop nằm TRONG overlay deck (mẫu Chặng 3, từ 07/12 11:10 — Kem chê
+         khung tt2 rối mắt khi quiz hiện sẵn dưới thẻ deck): mở deck thì chèn quiz (hoặc
+         thông báo khoá nếu chưa xem hết deck) vào #laptopQuizSlot dưới deck; đóng overlay
+         thì gỡ (closeGenDeck). Chỉ hiện quiz khi xem HẾT deck (admin miễn). */
+      function renderLaptopQuizInOverlay(){
+        var slot=document.getElementById('laptopQuizSlot');if(!slot)return;
+        var lid=genDeckCfg&&genDeckCfg.lessonId;
+        if(!lid||lid.indexOf('laptop-nhom-')!==0){slot.innerHTML='';return;}
+        if(laptopQuizOpen()){slot.innerHTML=laptopQuizHTML();wireLaptopQuiz();}
+        else{var total=(genDeckCfg.slides||[]).length||6;slot.innerHTML='<div class="dev-lock-notice"><span>🔒</span><span><b>Xem hết deck để mở bài kiểm tra</b> — bạn đã xem '+laptopSeenCount()+'/'+total+' slide.</span></div>';}
+      }
+      /* Nút "Làm bài kiểm tra →" của deck Laptop: ghi nhận đã xem deck rồi cuộn xuống quiz
+         (hoặc tới thông báo khoá nếu chưa xem hết) trong cùng overlay — như mẫu Chặng 3. */
+      async function laptopDeckDone(){
+        if(!genDeckCfg)return;
+        var ok=await markViewed(genDeckCfg.lessonId);
+        renderLaptopQuizInOverlay();
+        var q=document.getElementById('laptopQuiz');
+        if(q)scrollQuizIntoView(q);
+        else{var s=document.getElementById('laptopQuizSlot');if(s)scrollQuizIntoView(s);}
+        if(ok)refreshMyStats();
+      }
       function openLaptopGroupDeck(g){
         if(typeof LAPTOP_SLIDES==='undefined')return;
         var d=laptopGroupDeckSlides(g);
@@ -4291,8 +4315,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         var d=laptopGroupDeckSlides(g);
         var seen=laptopSeenCount();
         var h='<div style="margin:0 0 22px"><h3 style="font-size:17px;margin:0 0 4px">'+escapeHtml(g.name)+'</h3><p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px">1 deck '+d.slides.length+' slide'+(g.week===1?': Tổng quan + 5 bài':'')+'. Xem hết deck để mở bài kiểm tra (đã xem '+seen+'/'+d.slides.length+' slide).</p>'+laptopGroupDeckCardHTML(g)+'</div>';
-        if(laptopQuizOpen())h+=laptopQuizHTML();
-        else h+='<div class="dev-lock-notice"><span>🔒</span><span><b>Xem hết deck để mở bài kiểm tra</b> — bạn đã xem '+seen+'/'+d.slides.length+' slide.</span></div>';
+        /* Quiz KHÔNG render ở khung nữa (từ 07/12 11:10): quiz nằm trong overlay deck, dưới slide. */
         return h;
       }
       function laptopFrameHTML(){
