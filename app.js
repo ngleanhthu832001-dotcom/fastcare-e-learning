@@ -465,7 +465,7 @@
          Mặc định 50 dòng/trang (có thể đổi 20/50/100). Chỉ phân trang phần HIỂN
          THỊ — mảng dữ liệu gốc (permRows/dirRows/adminRows) vẫn giữ đủ, nên
          tìm kiếm, đổi quyền, xoá tài khoản không bị ảnh hưởng. */
-      var pagerState={perm:{page:1,size:50},dir:{page:1,size:50},admin:{page:1,size:50},dash:{page:1,size:50},dashAnn:{page:1,size:50}};
+      var pagerState={perm:{page:1,size:50},dir:{page:1,size:50},admin:{page:1,size:50},dash:{page:1,size:50},dashAnn:{page:1,size:50},dashLaptop:{page:1,size:50}};
       function pagerTotalPages(total,size){return Math.max(1,Math.ceil(total/size))}
       function pagerSlice(rows,key){
         var st=pagerState[key];var tp=pagerTotalPages(rows.length,st.size);
@@ -498,6 +498,7 @@
         else if(key==='admin')renderAdminRows();
         else if(key==='dash')renderDashRows();
         else if(key==='dashAnn')renderAnnReportRows();
+        else if(key==='dashLaptop')renderDashLaptopGroupRows(dashLaptopOpenGroup);
       }
       document.addEventListener('click',function(e){
         var b=e.target&&e.target.closest?e.target.closest('[data-pager]'):null;
@@ -1211,6 +1212,7 @@
           }
           h+='<div class="dash-sec"><h3>Phân bố mức hoàn thành</h3><p>Nhân sự đang ở mức nào trong 3 bài.</p><div class="dash-dist">'+distBar+'</div><div class="dash-legend">'+distLegend+'</div></div>';
           h+='<div class="dash-sec"><h3>Báo cáo từng bộ khảo sát</h3><p>Bấm vào từng thư mục để xem báo cáo chi tiết của bộ đó.</p><div id="dashAnnFolders"><p class="muted-center">Đang tải báo cáo…</p></div><div id="dashAnnDetail"></div></div>';
+          h+='<div class="dash-sec"><h3>Báo cáo Lộ trình Laptop</h3><p>Bấm vào từng nhóm để xem báo cáo chi tiết của nhóm đó.</p><div id="dashLaptopFolders"><p class="muted-center">Đang tải báo cáo…</p></div><div id="dashLaptopDetail"></div><div id="dashLaptopPerson" hidden style="margin-top:16px"></div></div>';
           h+='<div class="dash-sec"><h3>Tiến độ từng nhân sự</h3><p>Tỉ lệ % đã làm được / tổng số bài đã mở (3 bài). Bấm "Tải lại" để cập nhật số liệu mới nhất.</p><div class="dash-tools"><input id="dashSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="dashUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select><button class="secondary" id="dashReload" type="button">↻ Tải lại</button></div><div id="dashRows"></div><div id="dashDetail" hidden style="margin-top:16px"></div></div>';
           body.innerHTML=h;
           var unitSel=document.getElementById('dashUnit');
@@ -1228,6 +1230,7 @@
             renderScopeDetail(b.getAttribute('data-dash-detail'),{boxId:'dashDetail',rows:dashRows,closeId:'dashDetailClose'});
           });
           renderDashAnnFolders();
+          renderDashLaptopFolders();
         }catch(e){
           body.innerHTML='<p class="muted-center">Chưa tải được Dashboard. Nếu đây là lần đầu dùng mục này, hãy chạy file SQL v13 (supabase-v13-dashboard-progress.sql) rồi tải lại trang.</p>';
         }
@@ -1290,6 +1293,118 @@
         }catch(e){
           box.innerHTML='<p class="muted-center">Chưa tải được báo cáo từng bộ khảo sát. Nếu đây là lần đầu dùng mục này, hãy chạy file SQL v15 (supabase-v15-announcement-report.sql) rồi bấm "↻ Tải lại".</p>';
         }
+      }
+
+      /* ===== Báo cáo Lộ trình Laptop (SQL v24 + client v58, Kem chốt 07/12) =====
+         Mục "Báo cáo Lộ trình Laptop" trong Dashboard, ngay dưới "Báo cáo từng bộ
+         khảo sát": mỗi nhóm 1 thư mục (số liệu trên population) → bấm vào xem bảng
+         từng người → bấm tên xem bài làm chi tiết từng câu (tái dùng renderScopeDetail
+         + get_user_attempts; đáp án quiz Laptop đã lưu dạng {set:'sqlaptop', picks}).
+         Dữ liệu từ RPC get_laptop_progress() (SQL v24) — 1 dòng/người trong phạm vi
+         của người xem (cùng logic scope với get_dashboard_progress v21).
+         Population (ai HỌC Laptop): Khối Kỹ thuật + QLCN/Phó QLCN. Người XEM là bất
+         kỳ ai xem được Dashboard (admin, anh Tâm scope 'all', QLCN own_branch...).
+         AM ('Quản lý khu vực') chỉ thuộc người xem, KHÔNG thuộc population. */
+      var dashLaptopRows=[],dashLaptopOpenGroup=null;
+      function laptopIsInPopulation(p){
+        var pos=normPosStr(p&&p.position?String(p.position):'');
+        if(pos.indexOf('ki thuat')>-1||pos.indexOf('hoc viec')>-1)return true; /* normPosStr doi y->i: 'Ky thuat' thanh 'ki thuat' */
+        return pos.indexOf('quan li chi nhanh')>-1||pos.indexOf('pho quan li')>-1;
+      }
+      function laptopGroupStats(n){
+        var i=n-1,pop=dashLaptopRows.filter(laptopIsInPopulation);
+        var deck=0,passed=0,scored=0,total=0;
+        pop.forEach(function(p){
+          if(p.deck_done&&p.deck_done[i])deck++;
+          var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
+          if(b!==null){scored++;total+=b;}
+          if(p.quiz_passed&&p.quiz_passed[i])passed++;
+        });
+        return{pop:pop,total:pop.length,deck:deck,passed:passed,scored:scored,avg:scored?Math.round(total/scored*10)/10:null};
+      }
+      function laptopPersonStatus(p,n){
+        var i=n-1;
+        var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
+        if(b!==null)return b>=8?'Đạt':'Chưa đạt';
+        if(p.deck_done&&p.deck_done[i])return 'Đang học';
+        return 'Chưa bắt đầu';
+      }
+      async function renderDashLaptopFolders(){
+        var box=document.getElementById('dashLaptopFolders');
+        if(!box||!canViewDashboard())return;
+        try{
+          var res=await sb.rpc('get_laptop_progress');
+          if(res.error)throw res.error;
+          dashLaptopRows=res.data||[];
+          box.innerHTML='<div class="dash-ann-folders">'+LAPTOP_GROUPS.map(function(g,idx){
+            var n=idx+1;
+            var open=laptopWeekOpen(g.week);
+            var hasContent=laptopGroupDeckSlides(g).slides.length>0;
+            var st=laptopGroupStats(n);
+            var meta,avgLine='',bar='';
+            if(!open)meta='Mở tuần '+g.week+' ('+laptopWeekDate(g.week)+')';
+            else if(!hasContent)meta='Đang mở — Nội dung đang được chuẩn bị';
+            else{
+              meta=st.deck+'/'+st.total+' người đã xem deck · '+st.passed+' người đạt ≥8/10';
+              var pct=st.total?Math.round(st.passed*100/st.total):0;
+              bar='<span class="dash-ann-folder-bar"><i style="width:'+pct+'%"></i></span>';
+              avgLine='<span class="dash-ann-folder-meta">'+(st.avg===null?'Chưa có điểm':'Điểm trung bình: '+st.avg+'/10')+'</span>';
+            }
+            return '<button type="button" class="dash-ann-folder'+(dashLaptopOpenGroup===n?' open':'')+'" data-laptop-folder="'+n+'">'
+              +'<span class="dash-ann-folder-icon">📁</span>'
+              +'<span class="dash-ann-folder-main"><strong>'+escapeHtml(g.name)+'</strong>'
+              +'<span class="dash-ann-folder-meta">'+meta+'</span>'
+              +bar+avgLine+'</span></button>';
+          }).join('')+'</div>';
+          box.querySelectorAll('[data-laptop-folder]').forEach(function(b){b.addEventListener('click',function(){openLaptopGroup(Number(b.getAttribute('data-laptop-folder')))})});
+        }catch(e){
+          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo Laptop — hãy chạy file SQL v24 rồi tải lại trang.</p>';
+        }
+      }
+      function openLaptopGroup(n){
+        dashLaptopOpenGroup=n;
+        document.querySelectorAll('[data-laptop-folder]').forEach(function(b){b.classList.toggle('open',Number(b.getAttribute('data-laptop-folder'))===n)});
+        var detail=document.getElementById('dashLaptopDetail');
+        if(!detail)return;
+        var g=LAPTOP_GROUPS[n-1];
+        if(!laptopWeekOpen(g.week)){detail.innerHTML='<div class="side-card"><h3>'+escapeHtml(g.name)+'</h3><p class="muted-center">Nhóm này mở tuần '+g.week+' ('+laptopWeekDate(g.week)+').</p></div>';return;}
+        if(!laptopGroupDeckSlides(g).slides.length){detail.innerHTML='<div class="side-card"><h3>'+escapeHtml(g.name)+'</h3><p class="muted-center">Nội dung đang được chuẩn bị.</p></div>';return;}
+        pagerState.dashLaptop.page=1;
+        detail.innerHTML='<div class="dash-sec"><h3>'+escapeHtml(g.name)+'</h3><p>Bấm tên nhân sự để xem bài làm chi tiết từng câu.</p><div class="dash-tools"><input id="dashLaptopSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="dashLaptopUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select></div><div id="dashLaptopRows"></div></div>';
+        var units=[];laptopGroupStats(n).pop.forEach(function(p){if(p.department&&units.indexOf(p.department)<0)units.push(p.department)});
+        units.sort(function(a,b){return a.localeCompare(b,'vi')});
+        var unitSel=document.getElementById('dashLaptopUnit');
+        unitSel.innerHTML='<option value="">Tất cả đơn vị</option>'+units.map(function(u){return '<option>'+escapeHtml(u)+'</option>'}).join('');
+        document.getElementById('dashLaptopSearch').addEventListener('input',function(){pagerState.dashLaptop.page=1;renderDashLaptopGroupRows(n)});
+        unitSel.addEventListener('change',function(){pagerState.dashLaptop.page=1;renderDashLaptopGroupRows(n)});
+        var rowsBox=document.getElementById('dashLaptopRows');
+        rowsBox.addEventListener('click',function(e){
+          var b=e.target&&e.target.closest?e.target.closest('[data-laptop-detail]'):null;
+          if(!b)return;
+          renderScopeDetail(b.getAttribute('data-laptop-detail'),{boxId:'dashLaptopPerson',rows:dashLaptopRows,closeId:'dashLaptopPersonClose'});
+        });
+        renderDashLaptopGroupRows(n);
+      }
+      function renderDashLaptopGroupRows(n){
+        var box=document.getElementById('dashLaptopRows');
+        if(!box)return;
+        var q=(document.getElementById('dashLaptopSearch').value||'').toLowerCase();
+        var u=document.getElementById('dashLaptopUnit').value;
+        var rows=laptopGroupStats(n).pop.filter(function(p){
+          if(u&&p.department!==u)return false;
+          if(q&&(p.full_name||'').toLowerCase().indexOf(q)<0&&(p.employee_code||'').toLowerCase().indexOf(q)<0)return false;
+          return true;
+        });
+        if(!rows.length){box.innerHTML='<p class="muted-center">Không có nhân sự nào trong phạm vi của bạn.</p>';return}
+        var canDetail=userRole==='admin'||(myPerms&&myPerms.can_view_details);
+        var page=pagerSlice(rows,'dashLaptop');
+        box.innerHTML='<div class="dash-row dash-row-head"><span>Nhân sự ('+rows.length+')</span><span>Đã xem deck</span><span class="xp">Điểm cao nhất</span><span class="dash-last">Trạng thái</span><span>Bài làm</span></div>'+page.map(function(p){
+          var i=n-1;
+          var deck=(p.deck_done&&p.deck_done[i])?'✓':'–';
+          var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
+          var st=laptopPersonStatus(p,n);
+          return '<div class="dash-row"><div class="person"><div class="person-dot">'+dotAvatar(null,p.full_name)+'</div><div><strong'+(canDetail?' data-laptop-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+deck+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-laptop-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
+        }).join('')+pagerHTML('dashLaptop',rows.length);
       }
       function annBranchStats(inScope,detailById,keyFn){
         var g={};
