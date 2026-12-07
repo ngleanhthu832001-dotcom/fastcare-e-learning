@@ -1588,7 +1588,7 @@
       var c3Viewed=false; /* Chặng 3 Cửa hàng (cũ): đã xem deck 19 slide thì xong — giữ để không mất hoàn thành cũ (Kem tách Chặng 3 16/11) */
       var ch3Subs={}; /* Chặng 3 Cửa hàng: từng mục nhỏ đã hoàn thành — Thu ngan/Tu van/Thuong chung = đã nộp bài; Ky thuat = đã xem xong deck */
       var officeC3Viewed=false,officeC4Viewed=false;
-      var laptopViewed={}; /* Lo trinh 30 bai Laptop (07/12): lessonId 'laptop-bai-N' -> true khi da xem xong infographic (0 XP) */ /* Lộ trình Văn phòng (4 chặng, từ 18/11): Chặng 3 = Văn hoá 4C Nội bộ / Chặng 4 = 12 Không (xem xong deck thì xong). Flag C3/C4 cu (Phúc lợi) da xoa. */
+      var laptopViewed={}; /* Laptop v54 (07/12): lessonId 'laptop-bai-N' -> true khi da xem xong infographic (0 XP) — giu lai de tuong thich. Tu v55, tien trinh xem ghi bang deckSeen (fc-seen cua quiz nhom) + lesson_progress 'laptop-nhom-N'. */ /* Lộ trình Văn phòng (4 chặng, từ 18/11): Chặng 3 = Văn hoá 4C Nội bộ / Chặng 4 = 12 Không (xem xong deck thì xong). Flag C3/C4 cu (Phúc lợi) da xoa. */
       function openLesson(btn){
         lastFocus=btn;
         overlay.classList.add('open');document.body.style.overflow='hidden';
@@ -1752,7 +1752,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         var cc=document.getElementById('genDeckCount');if(cc)cc.textContent=(genDeckIdx+1)+' / '+slides.length;
         var pv=document.getElementById('genDeckPrev');var nx=document.getElementById('genDeckNext');
         if(pv)pv.disabled=genDeckIdx===0;if(nx)nx.disabled=genDeckIdx===slides.length-1;
-        var _dk=genDeckCfg&&genDeckCfg.lessonId;if(_dk==='chinh-sach-thu-ngan')_dk=SURVEY3_THU_NGAN_ID;else if(_dk==='chinh-sach-tu-van')_dk=SURVEY3_TU_VAN_ID;else if(_dk==='thuong-phan-hoi-cam')_dk=SURVEY3_THUONG_CHUNG_ID;if(_dk)deckSeen(_dk,genDeckIdx,slides.length);
+        var _dk=genDeckCfg&&genDeckCfg.lessonId;if(_dk==='chinh-sach-thu-ngan')_dk=SURVEY3_THU_NGAN_ID;else if(_dk==='chinh-sach-tu-van')_dk=SURVEY3_TU_VAN_ID;else if(_dk==='thuong-phan-hoi-cam')_dk=SURVEY3_THUONG_CHUNG_ID;else if(_dk==='laptop-nhom-1')_dk=LAPTOP_QUIZ_ID;if(_dk)deckSeen(_dk,genDeckIdx,slides.length); /* deck Nhom 1 Laptop (6 slide) -> ghi vao seen cua quiz nhom, nhu mau Chang 3 */
       }
       var _gdClose=document.getElementById('closeGenDeck');if(_gdClose)_gdClose.addEventListener('click',closeGenDeck);
       if(genDeckOverlay)genDeckOverlay.addEventListener('click',function(e){if(e.target===genDeckOverlay)closeGenDeck()});
@@ -1769,7 +1769,6 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         if(cfg.lessonId==='chinh-sach-tu-van'){var _q2=document.getElementById('ch3TuVanQuiz');if(_q2)scrollQuizIntoView(_q2);return;}
         if(cfg.lessonId==='thuong-phan-hoi-cam'){var _q3=document.getElementById('ch3ThuongChungQuiz');if(_q3)scrollQuizIntoView(_q3);return;}
         var ok=await markViewed(cfg.lessonId);
-        if(cfg.lessonId&&cfg.lessonId.indexOf('laptop-bai-')===0){var _li=parseInt(cfg.lessonId.replace('laptop-bai-',''),10)-1;if(_li>=0)deckSeen(LAPTOP_QUIZ_ID,_li,5);} /* xem xong 1 bai Laptop = 1/5 dieu kien mo lai quiz nhom sau khi rot (khoa 8/10) */
         if(cfg.lessonId==='van-hoa-4c-noi-bo'){officeC3Viewed=true;} /* Chặng 3 VP (tu 18/11) */
         if(cfg.lessonId==='muoi-hai-khong'){officeC4Viewed=true;} /* Chặng 4 VP (tu 18/11) */
         if(cfg.lessonId==='chinh-sach-thu-ngan'||cfg.lessonId==='chinh-sach-tu-van'||cfg.lessonId==='chinh-sach-ky-thuat'||cfg.lessonId==='thuong-phan-hoi-cam'){
@@ -2444,7 +2443,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
       function lsGet(k){try{return window.localStorage?window.localStorage.getItem(k):null}catch(e){return null}}
       function lsSet(k,v){try{if(window.localStorage)window.localStorage.setItem(k,v)}catch(e){}}
       function lsDel(k){try{if(window.localStorage)window.localStorage.removeItem(k)}catch(e){}}
-      function setReviewLock(lessonId){lsSet('fc-lock:'+lessonId,String(Date.now()));lsDel('fc-seen:'+lessonId);}
+      function setReviewLock(lessonId){lsSet('fc-lock:'+lessonId,String(Date.now()));lsDel('fc-seen:'+lessonId);lsDel('fc-deckdone:'+lessonId);/* khoa lam lai: xoa ca trang thai "da xem het deck" — neu khong, khi lock va deckdone cung 1 mili-giay thi isQuizLocked tra ve false va khoa bi vo hieu (test Laptop I3 bat duoc). Rot thi phai xem lai het deck tu dau. */}
       function isQuizLocked(lessonId){
         if(userRole==='admin')return false;
         if(bestScoreFor(lessonId)>=passScoreFor(10))return false;
@@ -3798,8 +3797,9 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
       var devScreen='common',devCareerPath=null,devCareerStage=null;
       /* Chỉ có cấu trúc giai đoạn + mô tả khung (theo bản nháp Kem đã duyệt). Ngoại lệ từ 07/12:
          Lộ trình 30 bài kiến thức Laptop là NỘI DUNG của stage 'Kỹ thuật Lv 1' (tt2) trong
-         nhóm 'Kỹ thuật Thay thế': Nhóm 1 (5 bài + quiz 10 câu v2, Kem duyệt 'Okie nhé') đã có,
-         mở khoá theo tuần từ LAPTOP_LAUNCH_DATE; Nhóm 2-6 hiện khoá theo tuần, chưa có ảnh.
+         nhóm 'Kỹ thuật Thay thế': Nhóm 1 = 1 deck 6 slide (tổng quan + 5 bài, lướt như mẫu
+         deck Lộ trình chung) + quiz 10 câu v2 (Kem duyệt 'Okie nhé'), mở khoá theo tuần
+         từ LAPTOP_LAUNCH_DATE; Nhóm 2-6 hiện khoá theo tuần, chưa có ảnh.
          tt1 chỉ mở cho cấp Kỹ thuật Học việc; tt2 mở cho mọi người xem được tab Kỹ thuật TRỪ Học việc.
          Các giai đoạn còn lại chưa có nội dung — hiển thị 'Nội dung đang được chuẩn bị',
          không tự đặt tên bài học. */
@@ -3875,7 +3875,6 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
           {id:'laptop30',name:'Bài 30 — Quy trình tư vấn – sửa chữa – nâng cấp',desc:'Quy trình tư vấn – sửa chữa – nâng cấp.',lessonId:'laptop-bai-30'}
         ]}
       ];
-      function findLaptopLesson(lessonId){for(var gi=0;gi<LAPTOP_GROUPS.length;gi++){for(var li=0;li<LAPTOP_GROUPS[gi].lessons.length;li++){var L=LAPTOP_GROUPS[gi].lessons[li];if(L.lessonId===lessonId)return{group:LAPTOP_GROUPS[gi],lesson:L};}}return null;}
       var DEV_PATHS={
         quanly:{title:'Hướng Quản lý chi nhánh',headSub:'Đích đến: Quản lý chi nhánh · Học Phó Quản lý trước, đủ điều kiện mới mở Quản lý',groups:[{name:null,note:null,stages:[
           {id:'ql1',name:'Phó Quản lý chi nhánh',desc:'Giai đoạn đầu của hướng Quản lý — mở khoá khi hoàn thành Lộ trình chung và đạt mốc 60 XP.',xpReq:60,gate:'chung+xp'},
@@ -3884,7 +3883,7 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         kythuat:{title:'Hướng Kỹ thuật Trưởng',headSub:'Thang cấp Kỹ thuật Thay thế (Học việc → Trưởng, mỗi cấp cần đủ điểm XP) · Kỹ thuật Phần cứng là nội dung đào tạo chung, không có lộ trình thăng cấp.',groups:[
           {name:'Kỹ thuật Thay thế',note:'Kỹ thuật Học việc chỉ mở cho cấp Học việc; Kỹ thuật Lv 1 (Lộ trình 30 bài kiến thức Laptop) mở cho mọi cấp kỹ thuật trừ Học việc; các cấp sau mở khoá dần — mỗi cấp cần hoàn thành cấp trước và đạt đủ mốc XP.',stages:[
             {id:'tt1',name:'Kỹ thuật Học việc',desc:'Nền tảng nghề thay thế linh kiện cho kỹ thuật viên mới — chỉ mở cho Kỹ thuật Học việc.',xpReq:0,gate:'hocviec'},
-            {id:'tt2',name:'Kỹ thuật Lv 1',desc:'Lộ trình 30 bài kiến thức Laptop: 6 nhóm × 5 bài, mở khoá theo tuần — xem hết 5 bài của nhóm rồi làm bài kiểm tra 10 câu.',xpReq:10,gate:'not-hoviec'},
+            {id:'tt2',name:'Kỹ thuật Lv 1',desc:'Lộ trình 30 bài kiến thức Laptop: 6 nhóm × 5 bài, mở khoá theo tuần — xem hết deck của nhóm rồi làm bài kiểm tra 10 câu.',xpReq:10,gate:'not-hoviec'},
             {id:'tt3',name:'Kỹ thuật Lv 2',desc:'Xử lý các ca thay thế khó hơn và lỗi phát sinh sau thay thế — mở khoá khi hoàn thành Kỹ thuật Lv 1 và đạt mốc 20 XP.',xpReq:20,gate:'prev+xp'},
             {id:'tt4',name:'Kỹ thuật Lv 3',desc:'Ca thay thế phức tạp, phối hợp cùng Tư vấn và Thu ngân khi bàn giao — mở khoá khi hoàn thành Kỹ thuật Lv 2 và đạt mốc 30 XP.',xpReq:30,gate:'prev+xp'},
             {id:'tt5',name:'Kỹ thuật Leader',desc:'Giai đoạn đầu của đích Kỹ thuật Trưởng — mở khoá khi hoàn thành Kỹ thuật Lv 3 và đạt mốc 60 XP.',xpReq:60,gate:'prev+xp'},
@@ -3958,9 +3957,9 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
           return '<button type="button" class="dev-tab'+(active?' active':'')+'" data-dev-tab="'+t.key+'" role="tab">'+escapeHtml(t.label)+'</button>';
         }).join('');
       }
-      /* Giai đoạn nghề nghiệp CHƯA có bài học thật nên chưa thể 'hoàn thành' — trừ các
-         giai đoạn Laptop (có lessonId 'laptop-bai-N'): xong khi lesson_progress ghi
-         completed (xem xong infographic, 0 XP). Vì vậy mọi cửa 'prev' hiện đang khoá. */
+      /* Giai đoạn nghề nghiệp CHƯA có bài học thật nên chưa thể 'hoàn thành' — trừ tt2
+         (Kỹ thuật Lv 1): xong khi qua quiz Nhóm 1 Laptop >=8/10. Vì vậy mọi cửa 'prev'
+         hiện đang khoá. */
       function devStageDone(pathId,gi,si){
         var st=DEV_PATHS[pathId].groups[gi].stages[si];
         if(st.id==='tt2')return lessonPassed(LAPTOP_QUIZ_ID,10); /* tt2 xong = qua quiz Nhóm 1 Laptop >=8/10 (để gate tt3 chạy đúng) */
@@ -4237,11 +4236,23 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
       }
       /* Mở infographic 1 bài Laptop trong deck chung (07/12): 1 slide, xem xong bấm
          "Đã xem xong" thì markViewed ghi lesson_progress (0 XP) như chặng xem deck của VP. */
-      function openLaptopLesson(stage){
+      /* Deck của 1 nhóm Laptop — MỘT deck lướt như mẫu deck Lộ trình chung (chấm tròn +
+         lướt trái/phải + nút 'Đã xem xong'): Nhóm 1 = slide đầu là ảnh tổng quan rồi 5 bài
+         (6 slide); nhóm sau khi có ảnh cũng là 1 deck như vậy (chỉ 5 bài của nhóm, không
+         lặp lại ảnh tổng quan). Tiến trình xem ghi bằng deckSeen (hook của gen-deck, như
+         mọi deck Lộ trình chung): mỗi slide đã lướt ghi 1 slot vào fc-seen của quiz nhóm;
+         xem hết deck thì mở quiz (lần đầu) và mở khoá làm lại (sau khi rớt). */
+      function laptopGroupDeckSlides(g){
+        var slides=[],alts=[];
+        if(g.week===1&&typeof LAPTOP_OVERVIEW!=='undefined'){slides.push(LAPTOP_OVERVIEW);alts.push('Lộ trình 30 bài kiến thức Laptop — Tổng quan');}
+        g.lessons.forEach(function(L){if(L.slide!==undefined){slides.push(LAPTOP_SLIDES[L.slide]);alts.push(L.name);}});
+        return{slides:slides,alts:alts};
+      }
+      function openLaptopGroupDeck(g){
         if(typeof LAPTOP_SLIDES==='undefined')return;
-        var src=LAPTOP_SLIDES[stage.slide||0];
-        if(!src)return;
-        openGenDeck({title:'Kiến thức Laptop · '+stage.name,slides:[src],alts:[stage.name],note:'Xem hết infographic của '+stage.name+' rồi bấm "Đã xem xong" nhé.',lessonId:stage.lessonId});
+        var d=laptopGroupDeckSlides(g);
+        if(!d.slides.length)return;
+        openGenDeck({title:'Kiến thức Laptop · '+g.name,slides:d.slides,alts:d.alts,note:'Xem hết '+d.slides.length+' slide của '+g.name+' nhé.',lessonId:'laptop-nhom-'+g.week});
       }
       /* Bộ 10 câu quiz Nhóm 1 Laptop — BẢN NHÁP v2 (Kem chốt bố cục 09:41, duyệt 'Okie nhé' 09:45):
          10 câu = 5 bài x 2 câu; 6 câu lý thuyết (Câu 1-6) + 4 câu thực tiễn tình huống (Câu 7-10).
@@ -4260,16 +4271,16 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         {q:'9. Laptop của khách không lên nguồn. Anh A đo nguồn vào và thấy adapter vẫn ra đủ 19V. Bước kiểm tra tiếp theo theo quy trình là gì?',o:['A. Thay pin mới ngay','B. Đo các đường nguồn chính trên mainboard (3.3V, 5V, 1.05V, 1.8V) để tìm điểm chạm/chập','C. Thay màn hình mới','D. Cài lại Windows'],a:1},
         {q:'10. Chị B nhận một ca lỗi mainboard phức tạp: máy nóng, tự tắt, đã kiểm tra nguồn và RAM đều bình thường. Theo phạm vi xử lý theo level, chị nên làm gì?',o:['A. Tháo hết linh kiện ra vệ sinh lại rồi lắp vào','B. Thay mainboard mới luôn không cần chẩn đoán thêm','C. Bảo khách mang máy về dùng tiếp','D. Chuyển ca cho KTV level phù hợp; không tự sửa lỗi phức tạp (chạm sâu, thay BGA) khi chưa đủ chuyên môn'],a:3}
       ];
-      function laptopViewedCount(){var n=0;for(var i=1;i<=5;i++){if(laptopViewed['laptop-bai-'+i])n++;}return n;}
-      /* Quiz mở sau khi xem hết 5 bài (admin được làm thử không cần xem). */
-      function laptopQuizOpen(){return userRole==='admin'||laptopViewedCount()>=5;}
-      function laptopLessonListHTML(g){
-        return '<div style="display:grid;gap:10px;margin:0 0 22px">'+g.lessons.map(function(L){
-          if(L.slide===undefined)return '<div style="background:#fffefb;border:1px solid var(--line);border-radius:14px;padding:12px 14px"><b style="display:block;font-size:15px">'+escapeHtml(L.name)+'</b><span style="display:block;font-size:13px;color:var(--muted)">'+escapeHtml(L.desc)+'</span><span style="font-size:13px;font-weight:700;color:var(--muted)">Chưa có nội dung</span></div>';
-          var done=!!laptopViewed[L.lessonId];
-          var st=done?'<span style="color:var(--teal)">✓ Đã xem xong</span>':'<span style="color:var(--brand-strong)">Vào xem →</span>';
-          return '<button type="button" data-laptop-lesson="'+L.lessonId+'" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fffefb;border:1.5px solid '+(done?'#f6d9bc':'var(--line)')+';border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit"><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">'+escapeHtml(L.name)+'</b><span style="display:block;font-size:13px;color:var(--muted)">'+escapeHtml(L.desc)+'</span></span><span style="flex:none;font-size:13px;font-weight:700">'+st+'</span></button>';
-        }).join('')+'</div>';
+      function laptopSeenCount(){var raw=lsGet('fc-seen:'+LAPTOP_QUIZ_ID),seen={};try{seen=JSON.parse(raw||'{}')}catch(e){seen={}}return Object.keys(seen).length;}
+      /* Quiz mở sau khi xem HẾT deck 6 slide (fc-deckdone của quiz nhóm — cùng cơ chế
+         deckSeen như mọi deck Lộ trình chung; admin được làm thử không cần xem). */
+      function laptopQuizOpen(){return userRole==='admin'||!!lsGet('fc-deckdone:'+LAPTOP_QUIZ_ID);}
+      function laptopGroupDeckCardHTML(g){
+        var d=laptopGroupDeckSlides(g);
+        var done=!!lsGet('fc-deckdone:'+LAPTOP_QUIZ_ID);
+        var st=done?'<span style="color:var(--teal)">✓ Đã xem hết deck</span>':'<span style="color:var(--brand-strong)">Vào học →</span>';
+        var label=g.week===1?'6 slide: Tổng quan + 5 bài':d.slides.length+' slide';
+        return '<div style="display:grid;gap:10px;margin:0 0 22px"><button type="button" data-laptop-deck="'+g.week+'" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fffefb;border:1.5px solid '+(done?'#f6d9bc':'var(--line)')+';border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit"><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">'+escapeHtml(g.name)+'</b><span style="display:block;font-size:13px;color:var(--muted)">'+escapeHtml(label)+'</span></span><span style="flex:none;font-size:13px;font-weight:700">'+st+'</span></button></div>';
       }
       function laptopGroupSectionHTML(g){
         var wk=g.week;
@@ -4277,9 +4288,11 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         if(!laptopWeekOpen(wk))return '<div style="background:#fffefb;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px"><b style="font-size:15px">'+escapeHtml(g.name)+'</b> — <span style="color:var(--muted);font-weight:700">Mở tuần '+wk+' ('+laptopWeekDate(wk)+')</span><span style="display:block;font-size:13px;color:var(--muted);margin-top:4px">'+names+'</span></div>';
         var hasContent=g.lessons.some(function(L){return L.slide!==undefined;});
         if(!hasContent)return '<div style="background:#fffefb;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px"><b style="font-size:15px">'+escapeHtml(g.name)+'</b> — <span style="color:var(--teal);font-weight:700">Đang mở</span><span style="display:block;font-size:13px;color:var(--muted);margin-top:4px">'+names+'</span><span style="display:block;font-size:13px;font-weight:700;color:var(--muted);margin-top:4px">Nội dung đang được chuẩn bị</span></div>';
-        var h='<div style="margin:0 0 22px"><h3 style="font-size:17px;margin:0 0 4px">'+escapeHtml(g.name)+' — 5 bài học</h3><p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px">Xem hết từng bài để mở bài kiểm tra (đã xem '+laptopViewedCount()+'/5 bài).</p>'+laptopLessonListHTML(g)+'</div>';
+        var d=laptopGroupDeckSlides(g);
+        var seen=laptopSeenCount();
+        var h='<div style="margin:0 0 22px"><h3 style="font-size:17px;margin:0 0 4px">'+escapeHtml(g.name)+'</h3><p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px">1 deck '+d.slides.length+' slide'+(g.week===1?': Tổng quan + 5 bài':'')+'. Xem hết deck để mở bài kiểm tra (đã xem '+seen+'/'+d.slides.length+' slide).</p>'+laptopGroupDeckCardHTML(g)+'</div>';
         if(laptopQuizOpen())h+=laptopQuizHTML();
-        else h+='<div class="dev-lock-notice"><span>🔒</span><span><b>Xem hết 5 bài để mở bài kiểm tra</b> — bạn đã xem '+laptopViewedCount()+'/5 bài.</span></div>';
+        else h+='<div class="dev-lock-notice"><span>🔒</span><span><b>Xem hết deck để mở bài kiểm tra</b> — bạn đã xem '+seen+'/'+d.slides.length+' slide.</span></div>';
         return h;
       }
       function laptopFrameHTML(){
@@ -4293,8 +4306,8 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         var h='<section class="quiz" id="laptopQuiz" aria-label="Bài kiểm tra Nhóm 1 Laptop"><h3>Bài kiểm tra · Nhóm 1 — Kiến thức nền tảng Laptop (10 câu)</h3>';
         h+='<p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 18px">6 câu lý thuyết + 4 câu thực tiễn — 2 câu cho mỗi bài. Đạt từ 8/10 mới tính hoàn thành nhóm, XP = điểm cao nhất (tối đa 10 XP).</p>';
         if(passed)h+='<p style="background:var(--teal-soft);border:1px solid var(--teal);border-radius:12px;padding:12px 14px;font-weight:700">✓ Bạn đã đạt '+best+'/10 — đã hoàn thành Nhóm 1 · +'+best+' XP</p>';
-        else if(locked)h+='<p style="background:#fff4e5;border:1px solid #f6d9bc;border-radius:12px;padding:12px 14px;font-weight:700">Bạn đã sai vượt quá số câu cho phép — xem lại hết 5 bài rồi làm lại nhé.</p>';
-        else if(hasAttemptFor(LAPTOP_QUIZ_ID))h+='<p style="background:#fff4e5;border:1px solid #f6d9bc;border-radius:12px;padding:12px 14px;font-weight:700">Chưa đạt · cao nhất '+best+'/10 — xem lại hết 5 bài rồi làm lại nhé.</p>';
+        else if(locked)h+='<p style="background:#fff4e5;border:1px solid #f6d9bc;border-radius:12px;padding:12px 14px;font-weight:700">Bạn đã sai vượt quá số câu cho phép — xem lại hết deck rồi làm lại nhé.</p>';
+        else if(hasAttemptFor(LAPTOP_QUIZ_ID))h+='<p style="background:#fff4e5;border:1px solid #f6d9bc;border-radius:12px;padding:12px 14px;font-weight:700">Chưa đạt · cao nhất '+best+'/10 — xem lại hết deck rồi làm lại nhé.</p>';
         h+=LAPTOP_QUIZ.map(function(item,i){
           return '<div class="sq-laptop-question" data-answer="'+item.a+'"><p>'+escapeHtml(item.q)+'</p><div class="sq-laptop-options">'+item.o.map(function(t){return '<button class="sq-laptop-option">'+escapeHtml(t)+'</button>';}).join('')+'</div></div>';
         }).join('');
@@ -4337,14 +4350,14 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
         var suc=document.getElementById('laptopQuizSuccess');
         if(suc){
           var st=document.getElementById('laptopQuizSuccessTitle');if(st)st.textContent=score>=passScoreFor(qs.length)?'Chúc mừng bạn đã hoàn thành bài tập!':'Chưa đạt 8/10 — cần học lại';
-          var sx=document.getElementById('laptopQuizSuccessText');if(sx)sx.textContent='Số điểm của bạn là '+score+'/10'+(score>=passScoreFor(qs.length)?' · +'+_d+' XP — Nhóm 1 đã hoàn thành!':' · Chưa đạt 8/10 — hãy xem lại hết 5 bài rồi làm lại nhé.');
+          var sx=document.getElementById('laptopQuizSuccessText');if(sx)sx.textContent='Số điểm của bạn là '+score+'/10'+(score>=passScoreFor(qs.length)?' · +'+_d+' XP — Nhóm 1 đã hoàn thành!':' · Chưa đạt 8/10 — hãy xem lại hết deck rồi làm lại nhé.');
           suc.classList.remove('show');void suc.offsetWidth;suc.classList.add('show');
         }
         if(currentUser){try{var r=await sb.from('quiz_attempts').insert({user_id:currentUser.id,lesson_id:LAPTOP_QUIZ_ID,score:score,total:qs.length,xp_earned:_d,answers:{set:'sqlaptop',picks:quizPicksFrom(qs)}});if(r.error)throw r.error}catch(e){dbErrorToast()}}
         if(score<passScoreFor(qs.length))setReviewLock(LAPTOP_QUIZ_ID); /* rớt: khoá trước khi refresh để nút hiện đúng 'Xem lại bài học' */
         await refreshMyStats();
         if(score>=passScoreFor(qs.length)){showToast('Xuất sắc! Đã cộng '+_d+' XP và hoàn thành Nhóm 1');}
-        else{showToast('Chưa đạt 8/10 — hãy xem lại hết 5 bài rồi làm lại nhé');}
+        else{showToast('Chưa đạt 8/10 — hãy xem lại hết deck rồi làm lại nhé');}
       }
       function firstDevStage(pathId){
         var path=DEV_PATHS[pathId];
@@ -4399,17 +4412,16 @@ var ch1Deck=document.getElementById('ch1Deck');var ch1Alts=['Chào mừng đến
           return '<div class="dev-trail-row'+(si%2===1?' flip':'')+'"><div class="dev-node-wrap">'+devStars(sst==='pass')+'<button class="dev-node '+nodeCls+'" type="button" data-dev-stage="'+s.id+'" aria-label="Giai đoạn '+(si+1)+': '+escapeHtml(s.name)+'">'+nodeInner+'</button></div><button class="dev-stage-card'+(sst==='pass'?' is-done':'')+(sst.indexOf('locked')===0?' is-locked':'')+'" type="button" data-dev-stage="'+s.id+'"><span class="dev-stage-type">Giai đoạn '+(si+1)+' · '+escapeHtml(s.name)+'</span><h4>'+escapeHtml(s.name)+'</h4><span class="dev-stage-meta"><span>'+escapeHtml(s.desc)+'</span>'+meta+'</span></button></div>';
         }).join('');
         var _isTT2=(pathId==='kythuat'&&stage.id==='tt2');
-        var _lapMap=(_isTT2&&typeof LAPTOP_OVERVIEW!=='undefined')?'<div class="dev-laptop-map"><img src="'+LAPTOP_OVERVIEW+'" alt="Lộ trình 30 bài kiến thức Laptop — 6 nhóm, Bài 1 đến Bài 30"></div>':'';
         var _banT=_isTT2?'Kỹ thuật Lv 1 · Lộ trình 30 bài kiến thức Laptop':stage.name;
-        var _banD=_isTT2?('6 nhóm × 5 bài, mở khoá theo tuần — Nhóm '+laptopCurrentGroup()+' đang mở. Xem hết 5 bài của nhóm rồi làm bài kiểm tra 10 câu.'):stage.desc;
+        var _banD=_isTT2?('6 nhóm × 5 bài, mở khoá theo tuần — Nhóm '+laptopCurrentGroup()+' đang mở. Xem hết deck của nhóm rồi làm bài kiểm tra 10 câu.'):stage.desc;
         var _showLap=_isTT2&&(st==='open'||st==='pass');
         var _ph=_isTT2?'':'<div class="dev-placeholder"><b>Nội dung đang được chuẩn bị.</b> Bài học của giai đoạn “'+escapeHtml(stage.name)+'” sẽ xuất hiện tại đây khi có tài liệu đào tạo — hiện tại màn này dùng để duyệt cấu trúc lộ trình và logic khoá/mở.</div>';
         var _main=_showLap?laptopFrameHTML():('<div class="dev-trail" id="devTrail"><svg class="dev-trail-svg" id="devTrailSvg" aria-hidden="true"><path id="devTrailPathAll" fill="none" stroke="#eadfd9" stroke-width="3" stroke-linecap="round"/><path id="devTrailPathDone" fill="none" stroke="#f45b18" stroke-width="3" stroke-linecap="round"/></svg>'+rows+'</div>'+_ph);
-        body.innerHTML='<div class="dev-path-layout"><aside class="dev-side"><div class="dev-side-head"><p class="kicker">Lộ trình phát triển</p><h2>'+escapeHtml(path.title)+'</h2><p>'+escapeHtml(path.headSub)+'</p></div><div class="dev-side-groups">'+side+'</div></aside><section>'+_lapMap+'<div class="dev-banner"><div><h2>'+escapeHtml(_banT)+'</h2><p>'+escapeHtml(_banD)+'</p></div><span class="banner-ic">'+bannerIc+'</span></div>'+lockNote+_main+'</section></div>';
+        body.innerHTML='<div class="dev-path-layout"><aside class="dev-side"><div class="dev-side-head"><p class="kicker">Lộ trình phát triển</p><h2>'+escapeHtml(path.title)+'</h2><p>'+escapeHtml(path.headSub)+'</p></div><div class="dev-side-groups">'+side+'</div></aside><section><div class="dev-banner"><div><h2>'+escapeHtml(_banT)+'</h2><p>'+escapeHtml(_banD)+'</p></div><span class="banner-ic">'+bannerIc+'</span></div>'+lockNote+_main+'</section></div>';
         body.querySelectorAll('[data-dev-stage]').forEach(function(b){b.addEventListener('click',function(){devCareerStage=b.getAttribute('data-dev-stage');renderDevCareer()})});
-        body.querySelectorAll('[data-laptop-lesson]').forEach(function(b){b.addEventListener('click',function(){
-          var _fl=findLaptopLesson(b.getAttribute('data-laptop-lesson'));
-          if(_fl&&_fl.lesson.slide!==undefined)openLaptopLesson({name:_fl.lesson.name,slide:_fl.lesson.slide,lessonId:_fl.lesson.lessonId});
+        body.querySelectorAll('[data-laptop-deck]').forEach(function(b){b.addEventListener('click',function(){
+          var _g=LAPTOP_GROUPS[Number(b.getAttribute('data-laptop-deck'))-1];
+          if(_g)openLaptopGroupDeck(_g);
         })});
         wireLaptopQuiz();
         requestAnimationFrame(drawDevTrail);
