@@ -888,6 +888,16 @@
         q4:['#lessonQuiz .question','.option']
       };
       function quizSetQuestions(setKey){
+        /* Laptop Nhom 1 (set 'sqlaptop'): quiz KHONG co trong HTML tinh — cau hoi
+           duoc sinh tu mang LAPTOP_QUIZ khi mo deck — nen doc truc tiep tu mang,
+           khong doc DOM. Truoc day thieu nhanh nay: quizSetQuestions('sqlaptop')
+           tra null -> attemptReviewHTML tra '' -> bam "Xem tung cau" trong bai
+           lam Laptop mo ra khung TRONG (10/12 Kem bao "bam vao roi nhung khong
+           xem duoc"). Cac bo khac van doc tu HTML tinh nhu cu. */
+        if(setKey==='sqlaptop'){
+          if(typeof LAPTOP_QUIZ==='undefined'||!LAPTOP_QUIZ||!LAPTOP_QUIZ.length)return null;
+          return LAPTOP_QUIZ.map(function(item){return{q:item.q,opts:item.o.slice(),answer:item.a}});
+        }
         var sel=QUIZ_SET_SEL[setKey];if(!sel)return null;
         var nodes=document.querySelectorAll(sel[0]);if(!nodes||!nodes.length)return null;
         var out=[];
