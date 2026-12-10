@@ -1212,7 +1212,7 @@
           }
           h+='<div class="dash-sec"><h3>Phân bố mức hoàn thành</h3><p>Nhân sự đang ở mức nào trong 3 bài.</p><div class="dash-dist">'+distBar+'</div><div class="dash-legend">'+distLegend+'</div></div>';
           h+='<div class="dash-sec"><h3>Báo cáo từng bộ khảo sát</h3><p>Bấm vào từng thư mục để xem báo cáo chi tiết của bộ đó.</p><div id="dashAnnFolders"><p class="muted-center">Đang tải báo cáo…</p></div><div id="dashAnnDetail"></div></div>';
-          h+='<div class="dash-sec"><h3>Báo cáo Lộ trình Laptop</h3><p>Bấm vào từng nhóm để xem báo cáo chi tiết của nhóm đó.</p><div id="dashLaptopFolders"><p class="muted-center">Đang tải báo cáo…</p></div><div id="dashLaptopDetail"></div><div id="dashLaptopPerson" hidden style="margin-top:16px"></div></div>';
+          h+='<div class="dash-sec"><h3>Báo cáo Lộ trình Laptop</h3><p>Bấm vào từng nhóm để xem báo cáo chi tiết của nhóm đó.</p><div id="dashLaptopFolders"><p class="muted-center">Đang tải báo cáo…</p></div></div>';
           h+='<div class="dash-sec"><h3>Tiến độ từng nhân sự</h3><p>Tỉ lệ % đã làm được / tổng số bài đã mở (3 bài). Bấm "Tải lại" để cập nhật số liệu mới nhất.</p><div class="dash-tools"><input id="dashSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="dashUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select><button class="secondary" id="dashReload" type="button">↻ Tải lại</button></div><div id="dashRows"></div><div id="dashDetail" hidden style="margin-top:16px"></div></div>';
           body.innerHTML=h;
           var unitSel=document.getElementById('dashUnit');
@@ -1361,50 +1361,101 @@
           box.innerHTML='<p class="muted-center">Chưa tải được báo cáo Laptop — hãy chạy file SQL v24 rồi tải lại trang.</p>';
         }
       }
+      /* Bấm thư mục nhóm Laptop → mở màn hình báo cáo riêng, đúng form màn hình
+         báo cáo khảo sát (annReport): switchView + cuộn lên đầu, donut + thanh
+         theo chi nhánh/phòng ban + phân bố điểm + bảng xếp hạng. Bản inline cũ
+         (chi tiết hiện ngay dưới thư mục) bấm không hiện gì trên cả PC lẫn điện
+         thoại nên bỏ hẳn từ v59. */
       function openLaptopGroup(n){
         dashLaptopOpenGroup=n;
         document.querySelectorAll('[data-laptop-folder]').forEach(function(b){b.classList.toggle('open',Number(b.getAttribute('data-laptop-folder'))===n)});
-        var detail=document.getElementById('dashLaptopDetail');
-        if(!detail)return;
         var g=LAPTOP_GROUPS[n-1];
-        if(!laptopWeekOpen(g.week)){detail.innerHTML='<div class="side-card"><h3>'+escapeHtml(g.name)+'</h3><p class="muted-center">Nhóm này mở tuần '+g.week+' ('+laptopWeekDate(g.week)+').</p></div>';return;}
-        if(!laptopGroupDeckSlides(g).slides.length){detail.innerHTML='<div class="side-card"><h3>'+escapeHtml(g.name)+'</h3><p class="muted-center">Nội dung đang được chuẩn bị.</p></div>';return;}
+        if(!g)return;
+        switchView('laptopReport');
+        renderLaptopReport(n);
+      }
+      function renderLaptopReport(n){
+        var body=document.getElementById('laptopReportBody');
+        var titleEl=document.getElementById('laptopReportTitle');
+        var subEl=document.getElementById('laptopReportSub');
+        var personBox=document.getElementById('laptopReportPerson');
+        if(personBox)personBox.hidden=true;
+        if(!body)return;
+        var g=LAPTOP_GROUPS[n-1];
+        if(!g){body.innerHTML='<p class="muted-center">Không tìm thấy nhóm này.</p>';return;}
+        var st=laptopGroupStats(n);
+        if(titleEl)titleEl.textContent=g.name;
+        var metaLine=st.deck+'/'+st.total+' người đã xem deck · '+st.passed+' người đạt ≥8/10'+(st.avg===null?'':' · Điểm trung bình: '+st.avg+'/10');
+        if(subEl)subEl.textContent=laptopWeekOpen(g.week)?('Mở tuần '+g.week+' · '+metaLine):('Mở tuần '+g.week+' ('+laptopWeekDate(g.week)+')');
+        if(!laptopWeekOpen(g.week)){body.innerHTML='<div class="side-card"><h3>'+escapeHtml(g.name)+'</h3><p class="muted-center">Nhóm này mở tuần '+g.week+' ('+laptopWeekDate(g.week)+').</p></div>';return;}
+        if(!laptopGroupDeckSlides(g).slides.length){body.innerHTML='<div class="side-card"><h3>'+escapeHtml(g.name)+'</h3><p class="muted-center">Nội dung đang được chuẩn bị.</p></div>';return;}
+        var i=n-1;
+        var byId={};st.pop.forEach(function(p){byId[p.user_id]=!!(p.quiz_passed&&p.quiz_passed[i]);});
+        var stores=st.pop.filter(function(p){return isStoreDept(p.department)});
+        var office=st.pop.filter(function(p){return !isStoreDept(p.department)});
+        var byBranch=annBranchStats(stores,byId,function(p){return p.department});
+        var byDept=annBranchStats(office,byId,function(p){return p.department});
+        var topBranch=byBranch.length?byBranch[0]:null;
+        var scored=st.pop.filter(function(p){return p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined});
+        var bands=annScoreBands(scored.map(function(p){return{score:p.quiz_best[i],total:10};}));
+        var pct=st.total?Math.round(st.passed*100/st.total):0;
+        var h='';
+        h+='<div class="dash-summary"><div class="dash-donut-card">'+dashDonut(pct)+'<div><b style="font-size:17px">Tỉ lệ đạt ≥8/10</b><p style="margin:6px 0 0;color:var(--muted);font-size:13px;font-weight:600">'+st.passed+'/'+st.total+' người đã đạt.</p></div></div>'
+          +'<div class="dash-stat"><b>'+(st.avg===null?'—':st.avg+'/10')+'</b><span>Điểm trung bình</span><small>'+scored.length+' bài làm có chấm điểm</small></div>'
+          +'<div class="dash-stat"><b>'+(topBranch?escapeHtml(topBranch.name.replace(/^Chi nhánh\s*/,'')):'—')+'</b><span>Chi nhánh dẫn đầu</span><small>'+(topBranch?topBranch.done+'/'+topBranch.n+' người · '+topBranch.pct+'%':'Chưa có chi nhánh nào')+'</small></div>'
+          +'<div class="dash-stat"><b>'+st.deck+'/'+st.total+'</b><span>Đã xem deck</span><small>'+(st.total-st.deck)+' người chưa xem</small></div></div>';
+        if(byBranch.length){
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+        }
+        if(byDept.length){
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+        }
+        h+='<div class="dash-sec"><h3>Phân bố điểm</h3><p>Tỉ lệ từng mốc điểm trong số '+scored.length+' bài làm có chấm điểm.</p>'+bands.map(function(bd){var p=scored.length?Math.round(bd.n*100/scored.length):0;return dashBarRow(bd.label,bd.n+' người',p)}).join('')+'</div>';
+        h+='<div class="dash-sec"><h3>Thứ hạng</h3><p>Xếp từ cao đến thấp theo điểm; cùng điểm thì người làm sớm hơn xếp trước. Người chưa làm ở cuối bảng.</p><div class="dash-tools"><input id="laptopReportSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="laptopReportUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select></div><div id="laptopReportRows"></div></div>';
+        body.innerHTML=h;
         pagerState.dashLaptop.page=1;
-        detail.innerHTML='<div class="dash-sec"><h3>'+escapeHtml(g.name)+'</h3><p>Bấm tên nhân sự để xem bài làm chi tiết từng câu.</p><div class="dash-tools"><input id="dashLaptopSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="dashLaptopUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select></div><div id="dashLaptopRows"></div></div>';
-        var units=[];laptopGroupStats(n).pop.forEach(function(p){if(p.department&&units.indexOf(p.department)<0)units.push(p.department)});
+        var units=[];st.pop.forEach(function(p){if(p.department&&units.indexOf(p.department)<0)units.push(p.department)});
         units.sort(function(a,b){return a.localeCompare(b,'vi')});
-        var unitSel=document.getElementById('dashLaptopUnit');
+        var unitSel=document.getElementById('laptopReportUnit');
         unitSel.innerHTML='<option value="">Tất cả đơn vị</option>'+units.map(function(u){return '<option>'+escapeHtml(u)+'</option>'}).join('');
-        document.getElementById('dashLaptopSearch').addEventListener('input',function(){pagerState.dashLaptop.page=1;renderDashLaptopGroupRows(n)});
+        document.getElementById('laptopReportSearch').addEventListener('input',function(){pagerState.dashLaptop.page=1;renderDashLaptopGroupRows(n)});
         unitSel.addEventListener('change',function(){pagerState.dashLaptop.page=1;renderDashLaptopGroupRows(n)});
-        var rowsBox=document.getElementById('dashLaptopRows');
+        var rowsBox=document.getElementById('laptopReportRows');
         rowsBox.addEventListener('click',function(e){
           var b=e.target&&e.target.closest?e.target.closest('[data-laptop-detail]'):null;
           if(!b)return;
-          renderScopeDetail(b.getAttribute('data-laptop-detail'),{boxId:'dashLaptopPerson',rows:dashLaptopRows,closeId:'dashLaptopPersonClose'});
+          renderScopeDetail(b.getAttribute('data-laptop-detail'),{boxId:'laptopReportPerson',rows:dashLaptopRows,closeId:'laptopReportPersonClose'});
         });
         renderDashLaptopGroupRows(n);
       }
       function renderDashLaptopGroupRows(n){
-        var box=document.getElementById('dashLaptopRows');
+        var box=document.getElementById('laptopReportRows');
         if(!box)return;
-        var q=(document.getElementById('dashLaptopSearch').value||'').toLowerCase();
-        var u=document.getElementById('dashLaptopUnit').value;
-        var rows=laptopGroupStats(n).pop.filter(function(p){
+        var q=(document.getElementById('laptopReportSearch').value||'').toLowerCase();
+        var u=document.getElementById('laptopReportUnit').value;
+        var i=n-1;
+        var pop=laptopGroupStats(n).pop.filter(function(p){
           if(u&&p.department!==u)return false;
           if(q&&(p.full_name||'').toLowerCase().indexOf(q)<0&&(p.employee_code||'').toLowerCase().indexOf(q)<0)return false;
           return true;
         });
-        if(!rows.length){box.innerHTML='<p class="muted-center">Không có nhân sự nào trong phạm vi của bạn.</p>';return}
+        var done=pop.filter(function(p){return p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined}).sort(function(a,b){
+          if(b.quiz_best[i]!==a.quiz_best[i])return b.quiz_best[i]-a.quiz_best[i];
+          return new Date(a.last_activity||0).getTime()-new Date(b.last_activity||0).getTime();
+        });
+        var notDone=pop.filter(function(p){return !(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)});
+        var all=done.concat(notDone);
+        if(!all.length){box.innerHTML='<p class="muted-center">Không có nhân sự nào trong phạm vi của bạn.</p>';return}
         var canDetail=userRole==='admin'||(myPerms&&myPerms.can_view_details);
-        var page=pagerSlice(rows,'dashLaptop');
-        box.innerHTML='<div class="dash-row dash-row-head"><span>Nhân sự ('+rows.length+')</span><span>Đã xem deck</span><span class="xp">Điểm cao nhất</span><span class="dash-last">Trạng thái</span><span>Bài làm</span></div>'+page.map(function(p){
-          var i=n-1;
+        var page=pagerSlice(all,'dashLaptop');
+        box.innerHTML='<div class="dash-row dash-row-head"><span>Nhân sự ('+all.length+')</span><span>Đã xem deck</span><span class="xp">Điểm cao nhất</span><span class="dash-last">Trạng thái</span><span>Bài làm</span></div>'+page.map(function(p,idx){
+          var globalIdx=(pagerState.dashLaptop.page-1)*pagerState.dashLaptop.size+idx;
+          var rank=globalIdx<done.length?String(globalIdx+1):'—';
           var deck=(p.deck_done&&p.deck_done[i])?'✓':'–';
           var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
           var st=laptopPersonStatus(p,n);
-          return '<div class="dash-row"><div class="person"><div class="person-dot">'+dotAvatar(null,p.full_name)+'</div><div><strong'+(canDetail?' data-laptop-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+deck+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-laptop-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
-        }).join('')+pagerHTML('dashLaptop',rows.length);
+          return '<div class="dash-row"><div class="person"><div class="person-dot">'+rank+'</div><div><strong'+(canDetail?' data-laptop-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+deck+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-laptop-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
+        }).join('')+pagerHTML('dashLaptop',all.length);
       }
       function annBranchStats(inScope,detailById,keyFn){
         var g={};
@@ -1696,6 +1747,8 @@
       document.querySelectorAll('[data-goto]').forEach(function(btn){btn.addEventListener('click',function(){switchView(btn.getAttribute('data-goto'));if(btn.getAttribute('data-goto')==='route')showDevScreen(primaryDevScreen())})});
       var annReportBack=document.getElementById('annReportBack');
       if(annReportBack)annReportBack.addEventListener('click',function(){switchView('dash');renderDashboard()});
+      var laptopReportBack=document.getElementById('laptopReportBack');
+      if(laptopReportBack)laptopReportBack.addEventListener('click',function(){switchView('dash');renderDashboard()});
 
       var overlay=document.getElementById('lessonOverlay');
       var lastFocus=null;
