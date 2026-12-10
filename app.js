@@ -465,7 +465,7 @@
          Mặc định 50 dòng/trang (có thể đổi 20/50/100). Chỉ phân trang phần HIỂN
          THỊ — mảng dữ liệu gốc (permRows/dirRows/adminRows) vẫn giữ đủ, nên
          tìm kiếm, đổi quyền, xoá tài khoản không bị ảnh hưởng. */
-      var pagerState={perm:{page:1,size:50},dir:{page:1,size:50},admin:{page:1,size:50},dash:{page:1,size:50},dashAnn:{page:1,size:50},dashLaptop:{page:1,size:50}};
+      var pagerState={perm:{page:1,size:50},dir:{page:1,size:50},admin:{page:1,size:50},dash:{page:1,size:50},dashAnn:{page:1,size:50},dashLaptop:{page:1,size:50},dashRoadmap:{page:1,size:50}};
       function pagerTotalPages(total,size){return Math.max(1,Math.ceil(total/size))}
       function pagerSlice(rows,key){
         var st=pagerState[key];var tp=pagerTotalPages(rows.length,st.size);
@@ -1225,6 +1225,7 @@
           h+='<div class="dash-sec"><h3>Phân bố mức hoàn thành</h3><p>Nhân sự đang ở mức nào trong 3 bài.</p><div class="dash-dist">'+distBar+'</div><div class="dash-legend">'+distLegend+'</div></div>';
           h+='<div class="dash-sec"><h3>Báo cáo từng bộ khảo sát</h3><p>Bấm vào từng thư mục để xem báo cáo chi tiết của bộ đó.</p><div id="dashAnnFolders"><p class="muted-center">Đang tải báo cáo…</p></div><div id="dashAnnDetail"></div></div>';
           h+='<div class="dash-sec"><h3>Báo cáo Lộ trình Laptop</h3><p>Bấm vào từng nhóm để xem báo cáo chi tiết của nhóm đó.</p><div id="dashLaptopFolders"><p class="muted-center">Đang tải báo cáo…</p></div></div>';
+          h+='<div class="dash-sec"><h3>Báo cáo Lộ trình chung — 30 ngày hội nhập</h3><p>Bấm vào từng chặng để xem báo cáo chi tiết của chặng đó.</p><div id="dashRoadmapFolders"><p class="muted-center">Đang tải báo cáo…</p></div></div>';
           h+='<div class="dash-sec"><h3>Tiến độ từng nhân sự</h3><p>Tỉ lệ % đã làm được / tổng số bài đã mở (3 bài). Bấm "Tải lại" để cập nhật số liệu mới nhất.</p><div class="dash-tools"><input id="dashSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="dashUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select><button class="secondary" id="dashReload" type="button">↻ Tải lại</button></div><div id="dashRows"></div><div id="dashDetail" hidden style="margin-top:16px"></div></div>';
           body.innerHTML=h;
           var unitSel=document.getElementById('dashUnit');
@@ -1243,6 +1244,7 @@
           });
           renderDashAnnFolders();
           renderDashLaptopFolders();
+          renderDashRoadmapFolders();
         }catch(e){
           body.innerHTML='<p class="muted-center">Chưa tải được Dashboard. Nếu đây là lần đầu dùng mục này, hãy chạy file SQL v13 (supabase-v13-dashboard-progress.sql) rồi tải lại trang.</p>';
         }
@@ -1472,6 +1474,167 @@
           var st=laptopPersonStatus(p,n);
           return '<div class="dash-row"><div class="person"><div class="person-dot">'+rank+'</div><div><strong'+(canDetail?' data-laptop-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+deck+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-laptop-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
         }).join('')+pagerHTML('dashLaptop',all.length);
+      }
+      /* ===== Báo cáo Lộ trình chung — 30 ngày hội nhập (SQL v25 + client v62, sếp muốn thể hiện, Kem báo 10/12) =====
+         Mục "Báo cáo Lộ trình chung — 30 ngày hội nhập" trong Dashboard, ngay dưới
+         "Báo cáo Lộ trình Laptop": mỗi chặng 1 thư mục (số liệu trên population) →
+         bấm vào xem bảng từng người → bấm tên xem bài làm chi tiết từng câu (tái dùng
+         renderScopeDetail + get_user_attempts). Đúng form 2 mục kia (annReport,
+         laptopReport): màn hình báo cáo riêng, donut + thanh chi nhánh/khu vực/
+         phòng ban + phân bố điểm + bảng xếp hạng.
+         Dữ liệu từ RPC get_roadmap_progress() (SQL v25) — 1 dòng/người trong phạm vi
+         của người xem (cùng logic scope với get_dashboard_progress v21).
+         Chặng 1–2 tính toàn thể (Cửa hàng + Văn phòng đều học, chung lesson_id);
+         Chặng 3–5 chỉ tính Khối Cửa hàng (Văn phòng có Chặng 3–4 riêng, xong bằng
+         xem deck, không có quiz — chưa có trong bản này).
+         Chặng 3: "hoàn thành" = lesson 'phuc-loi' completed HOẶC quiz ≥8 (để nhân sự
+         Kỹ thuật xong bằng xem deck vẫn tính); Chặng 4: điểm = quiz 4C, 2 game chưa
+         tính trong bảng này. */
+      var ROADMAP_STAGES=[
+        {name:'Chặng 1 — Chào mừng đến với FASTCARE',note:'Toàn thể nhân sự'},
+        {name:'Chặng 2 — Quy định - Nội quy',note:'Toàn thể nhân sự'},
+        {name:'Chặng 3 — Chính sách - Phúc lợi',note:'Khối Cửa hàng'},
+        {name:'Chặng 4 — Quy tắc 4C',note:'Khối Cửa hàng · chưa tính 2 game'},
+        {name:'Chặng 5 — 12 Không',note:'Khối Cửa hàng'}
+      ];
+      var dashRoadmapRows=[],dashRoadmapOpenStage=null;
+      function roadmapStagePop(n){
+        if(n<=2)return dashRoadmapRows.slice();
+        return dashRoadmapRows.filter(function(p){return isStoreDept(p.department)});
+      }
+      function roadmapStageStats(n){
+        var i=n-1,pop=roadmapStagePop(n);
+        var passed=0,scored=0,total=0;
+        pop.forEach(function(p){
+          if(p.stage_done&&p.stage_done[i])passed++;
+          var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
+          if(b!==null){scored++;total+=b;}
+        });
+        return{pop:pop,total:pop.length,passed:passed,scored:scored,avg:scored?Math.round(total/scored*10)/10:null};
+      }
+      function roadmapPersonStatus(p,n){
+        var i=n-1;
+        var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
+        if(b!==null)return b>=8?'Đạt':'Chưa đạt';
+        if(p.stage_done&&p.stage_done[i])return 'Đã hoàn thành';
+        return 'Chưa bắt đầu';
+      }
+      async function renderDashRoadmapFolders(){
+        var box=document.getElementById('dashRoadmapFolders');
+        if(!box||!canViewDashboard())return;
+        try{
+          var res=await sb.rpc('get_roadmap_progress');
+          if(res.error)throw res.error;
+          dashRoadmapRows=res.data||[];
+          box.innerHTML='<div class="dash-ann-folders">'+ROADMAP_STAGES.map(function(g,idx){
+            var n=idx+1;
+            var st=roadmapStageStats(n);
+            var pct=st.total?Math.round(st.passed*100/st.total):0;
+            return '<button type="button" class="dash-ann-folder'+(dashRoadmapOpenStage===n?' open':'')+'" data-roadmap-folder="'+n+'">'
+              +'<span class="dash-ann-folder-icon">📁</span>'
+              +'<span class="dash-ann-folder-main"><strong>'+escapeHtml(g.name)+'</strong>'
+              +'<span class="dash-ann-folder-meta">'+g.note+' · '+st.passed+'/'+st.total+' người đã hoàn thành</span>'
+              +'<span class="dash-ann-folder-bar"><i style="width:'+pct+'%"></i></span>'
+              +'<span class="dash-ann-folder-meta">'+(st.avg===null?'Chưa có điểm':'Điểm trung bình: '+st.avg+'/10')+'</span>'
+              +'</span></button>';
+          }).join('')+'</div>';
+          box.querySelectorAll('[data-roadmap-folder]').forEach(function(b){b.addEventListener('click',function(){openRoadmapStage(Number(b.getAttribute('data-roadmap-folder')))})});
+        }catch(e){
+          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo Lộ trình chung — hãy chạy file SQL v25 rồi tải lại trang.</p>';
+        }
+      }
+      function openRoadmapStage(n){
+        dashRoadmapOpenStage=n;
+        document.querySelectorAll('[data-roadmap-folder]').forEach(function(b){b.classList.toggle('open',Number(b.getAttribute('data-roadmap-folder'))===n)});
+        var g=ROADMAP_STAGES[n-1];
+        if(!g)return;
+        switchView('roadmapReport');
+        renderRoadmapReport(n);
+      }
+      function renderRoadmapReport(n){
+        var body=document.getElementById('roadmapReportBody');
+        var titleEl=document.getElementById('roadmapReportTitle');
+        var subEl=document.getElementById('roadmapReportSub');
+        var personBox=document.getElementById('roadmapReportPerson');
+        if(personBox)personBox.hidden=true;
+        if(!body)return;
+        var g=ROADMAP_STAGES[n-1];
+        if(!g){body.innerHTML='<p class="muted-center">Không tìm thấy chặng này.</p>';return;}
+        var st=roadmapStageStats(n);
+        if(titleEl)titleEl.textContent=g.name;
+        var metaLine=st.passed+'/'+st.total+' người đã hoàn thành'+(st.avg===null?'':' · Điểm trung bình: '+st.avg+'/10');
+        if(subEl)subEl.textContent=g.note+' · '+metaLine;
+        var i=n-1;
+        var byId={};st.pop.forEach(function(p){byId[p.user_id]=!!(p.stage_done&&p.stage_done[i]);});
+        var stores=st.pop.filter(function(p){return isStoreDept(p.department)});
+        var office=st.pop.filter(function(p){return !isStoreDept(p.department)});
+        var byBranch=annBranchStats(stores,byId,function(p){return p.department});
+        var byDept=annBranchStats(office,byId,function(p){return p.department});
+        var topBranch=byBranch.length?byBranch[0]:null;
+        var scored=st.pop.filter(function(p){return p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined});
+        var bands=annScoreBands(scored.map(function(p){return{score:p.quiz_best[i],total:10};}));
+        var pct=st.total?Math.round(st.passed*100/st.total):0;
+        var h='';
+        h+='<div class="dash-summary"><div class="dash-donut-card">'+dashDonut(pct)+'<div><b style="font-size:17px">Tỉ lệ hoàn thành</b><p style="margin:6px 0 0;color:var(--muted);font-size:13px;font-weight:600">'+st.passed+'/'+st.total+' người đã hoàn thành chặng.</p></div></div>'
+          +'<div class="dash-stat"><b>'+(st.avg===null?'—':st.avg+'/10')+'</b><span>Điểm trung bình</span><small>'+scored.length+' bài làm có chấm điểm</small></div>'
+          +'<div class="dash-stat"><b>'+(topBranch?escapeHtml(topBranch.name.replace(/^Chi nhánh\s*/,'')):'—')+'</b><span>Chi nhánh dẫn đầu</span><small>'+(topBranch?topBranch.done+'/'+topBranch.n+' người · '+topBranch.pct+'%':'Chưa có chi nhánh nào')+'</small></div>'
+          +'<div class="dash-stat"><b>'+st.passed+'/'+st.total+'</b><span>Đã hoàn thành</span><small>'+(st.total-st.passed)+' người chưa xong</small></div></div>';
+        if(byBranch.length){
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+        }
+        var byRegion=annBranchStats(stores,byId,function(p){return branchRegion(p.department)});
+        if(byRegion.length>1){
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo khu vực</h3><p>So sánh hai khu vực để xét thi đua.</p>'+byRegion.map(function(b){return dashBarRow('Khu vực '+b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+        }
+        if(byDept.length){
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+        }
+        h+='<div class="dash-sec"><h3>Phân bố điểm</h3><p>Tỉ lệ từng mốc điểm trong số '+scored.length+' bài làm có chấm điểm.</p>'+bands.map(function(bd){var p=scored.length?Math.round(bd.n*100/scored.length):0;return dashBarRow(bd.label,bd.n+' người',p)}).join('')+'</div>';
+        h+='<div class="dash-sec"><h3>Thứ hạng</h3><p>Xếp từ cao đến thấp theo điểm; cùng điểm thì người làm sớm hơn xếp trước. Người chưa làm ở cuối bảng.</p><div class="dash-tools"><input id="roadmapReportSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="roadmapReportUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select></div><div id="roadmapReportRows"></div></div>';
+        body.innerHTML=h;
+        pagerState.dashRoadmap.page=1;
+        var units=[];st.pop.forEach(function(p){if(p.department&&units.indexOf(p.department)<0)units.push(p.department)});
+        units.sort(function(a,b){return a.localeCompare(b,'vi')});
+        var unitSel=document.getElementById('roadmapReportUnit');
+        unitSel.innerHTML='<option value="">Tất cả đơn vị</option>'+units.map(function(u){return '<option>'+escapeHtml(u)+'</option>'}).join('');
+        document.getElementById('roadmapReportSearch').addEventListener('input',function(){pagerState.dashRoadmap.page=1;renderDashRoadmapStageRows(n)});
+        unitSel.addEventListener('change',function(){pagerState.dashRoadmap.page=1;renderDashRoadmapStageRows(n)});
+        var rowsBox=document.getElementById('roadmapReportRows');
+        rowsBox.addEventListener('click',function(e){
+          var b=e.target&&e.target.closest?e.target.closest('[data-roadmap-detail]'):null;
+          if(!b)return;
+          renderScopeDetail(b.getAttribute('data-roadmap-detail'),{boxId:'roadmapReportPerson',rows:dashRoadmapRows,closeId:'roadmapReportPersonClose'});
+        });
+        renderDashRoadmapStageRows(n);
+      }
+      function renderDashRoadmapStageRows(n){
+        var box=document.getElementById('roadmapReportRows');
+        if(!box)return;
+        var q=(document.getElementById('roadmapReportSearch').value||'').toLowerCase();
+        var u=document.getElementById('roadmapReportUnit').value;
+        var i=n-1;
+        var pop=roadmapStageStats(n).pop.filter(function(p){
+          if(u&&p.department!==u)return false;
+          if(q&&(p.full_name||'').toLowerCase().indexOf(q)<0&&(p.employee_code||'').toLowerCase().indexOf(q)<0)return false;
+          return true;
+        });
+        var done=pop.filter(function(p){return p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined}).sort(function(a,b){
+          if(b.quiz_best[i]!==a.quiz_best[i])return b.quiz_best[i]-a.quiz_best[i];
+          return new Date(a.last_activity||0).getTime()-new Date(b.last_activity||0).getTime();
+        });
+        var notDone=pop.filter(function(p){return !(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)});
+        var all=done.concat(notDone);
+        if(!all.length){box.innerHTML='<p class="muted-center">Không có nhân sự nào trong phạm vi của bạn.</p>';return}
+        var canDetail=userRole==='admin'||(myPerms&&myPerms.can_view_details);
+        var page=pagerSlice(all,'dashRoadmap');
+        box.innerHTML='<div class="dash-row dash-row-head"><span>Nhân sự ('+all.length+')</span><span>Đã làm bài</span><span class="xp">Điểm cao nhất</span><span class="dash-last">Trạng thái</span><span>Bài làm</span></div>'+page.map(function(p,idx){
+          var globalIdx=(pagerState.dashRoadmap.page-1)*pagerState.dashRoadmap.size+idx;
+          var rank=globalIdx<done.length?String(globalIdx+1):'—';
+          var did=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?'✓':'–';
+          var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
+          var st=roadmapPersonStatus(p,n);
+          return '<div class="dash-row"><div class="person"><div class="person-dot">'+rank+'</div><div><strong'+(canDetail?' data-roadmap-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+did+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-roadmap-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
+        }).join('')+pagerHTML('dashRoadmap',all.length);
       }
       function annBranchStats(inScope,detailById,keyFn){
         var g={};
@@ -1765,6 +1928,8 @@
       if(annReportBack)annReportBack.addEventListener('click',function(){switchView('dash');renderDashboard()});
       var laptopReportBack=document.getElementById('laptopReportBack');
       if(laptopReportBack)laptopReportBack.addEventListener('click',function(){switchView('dash');renderDashboard()});
+      var roadmapReportBack=document.getElementById('roadmapReportBack');
+      if(roadmapReportBack)roadmapReportBack.addEventListener('click',function(){switchView('dash');renderDashboard()});
 
       var overlay=document.getElementById('lessonOverlay');
       var lastFocus=null;
