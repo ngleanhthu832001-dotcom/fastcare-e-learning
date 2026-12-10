@@ -961,6 +961,7 @@
         var p=null;srcRows.forEach(function(x){if(x.user_id===userId)p=x});
         box.hidden=false;
         box.innerHTML='<div class="side-card"><h3>Bài làm của '+(p?escapeHtml(p.full_name):'nhân sự')+'</h3><p class="muted-center">Đang tải…</p></div>';
+        box.scrollIntoView({behavior:'smooth',block:'nearest'});
         try{
           var res=await sb.rpc('get_user_attempts',{target_id:userId});
           if(res.error)throw res.error;
@@ -1007,7 +1008,8 @@
           });
           box.scrollIntoView({behavior:'smooth',block:'nearest'});
         }catch(e){
-          box.innerHTML='<div class="side-card"><h3>Bài làm</h3><p class="muted-center">Chưa tải được bài làm. Có thể database chưa có hàm get_user_attempts — hãy chạy file SQL v11 rồi thử lại.</p></div>';
+          box.innerHTML='<div class="side-card"><h3>Bài làm</h3><p class="muted-center">Chưa tải được bài làm. Có thể database chưa có hàm get_user_attempts — hãy chạy file SQL v22 (supabase-v22-luu-dap-an-tung-cau-2026-11-23.sql) rồi thử lại.</p></div>';
+          box.scrollIntoView({behavior:'smooth',block:'nearest'});
         }
       }
       /* ===== Quản trị công cụ · Cài đặt bài học (SQL v12) =====
@@ -1406,6 +1408,10 @@
           +'<div class="dash-stat"><b>'+st.deck+'/'+st.total+'</b><span>Đã xem deck</span><small>'+(st.total-st.deck)+' người chưa xem</small></div></div>';
         if(byBranch.length){
           h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+        }
+        var byRegion=annBranchStats(stores,byId,function(p){return branchRegion(p.department)});
+        if(byRegion.length>1){
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo khu vực</h3><p>So sánh hai khu vực để xét thi đua.</p>'+byRegion.map(function(b){return dashBarRow('Khu vực '+b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
         }
         if(byDept.length){
           h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
