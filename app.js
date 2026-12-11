@@ -30,6 +30,14 @@
         return 'Có lỗi xảy ra, vui lòng thử lại.'+(m?' Chi tiết kỹ thuật: '+m:'');
       }
       function setAuthError(t){var el=document.getElementById('authError');if(el)el.textContent=t||''}
+      function showNewPassForm(){
+        var tabs=document.querySelectorAll('[data-authmode]');tabs.forEach(function(x){x.style.display='none'});
+        var lf=document.getElementById('loginForm');if(lf)lf.hidden=true;
+        var sf=document.getElementById('signupForm');if(sf)sf.hidden=true;
+        var rf=document.getElementById('resetForm');if(rf)rf.hidden=true;
+        var nf=document.getElementById('newPassForm');if(nf)nf.hidden=false;
+        setAuthError('');
+      }
       function unlockApp(){document.body.classList.remove('locked')}
       function lockApp(){document.body.classList.add('locked');currentUser=null;userRole='staff';var an=document.getElementById('adminNav');if(an)an.style.display='none';setDashNavVisible(false)}
       async function fetchMyProfile(){
@@ -1753,6 +1761,7 @@
         switchAdminTab(canStudents?'students':'tools');
       }
       async function handleSession(session){
+        if((window.location.hash||'').indexOf('type=recovery')!==-1){showNewPassForm();return}
         var _uid=session&&session.user?session.user.id:null;
         if(lastUid!==null&&_uid!==lastUid){location.reload();return}
         if(_uid)lastUid=_uid;
@@ -1827,6 +1836,48 @@
           }catch(err){setAuthError(authMsg(err))}
           btn.disabled=false;btn.textContent=wrap.hidden?'Vào học ngay':'Đăng nhập';
         });
+        var forgotLink=document.getElementById('forgotPwLink');
+        if(forgotLink){forgotLink.addEventListener('click',function(){
+          setAuthError('');
+          var tabs=document.querySelectorAll('[data-authmode]');tabs.forEach(function(x){x.classList.remove('active')});
+          document.getElementById('loginForm').hidden=true;
+          document.getElementById('signupForm').hidden=true;
+          var rf=document.getElementById('resetForm');if(rf){rf.hidden=false;var re=document.getElementById('resetEmail');if(re){re.value=loginEmailEl.value.trim();re.focus();}}
+        });}
+        var resetBack=document.getElementById('resetBackLink');
+        if(resetBack){resetBack.addEventListener('click',function(){
+          setAuthError('');
+          document.getElementById('resetForm').hidden=true;
+          document.getElementById('loginForm').hidden=false;
+          var tabs=document.querySelectorAll('[data-authmode]');tabs.forEach(function(x){x.classList.toggle('active',x.getAttribute('data-authmode')==='login')});
+        });}
+        var resetForm=document.getElementById('resetForm');
+        if(resetForm){resetForm.addEventListener('submit',async function(e){
+          e.preventDefault();setAuthError('');
+          var em=document.getElementById('resetEmail').value.trim();
+          var btn=document.getElementById('resetBtn');btn.disabled=true;btn.textContent='Đang gửi…';
+          try{
+            var rr=await sb.auth.resetPasswordForEmail(em,{redirectTo:'https://ngleanhthu832001-dotcom.github.io/fastcare-e-learning/'});
+            if(rr.error)throw rr.error;
+            var rm=document.getElementById('resetMsg');if(rm)rm.textContent='Nếu email này có tài khoản trên web, bạn sẽ nhận được mail đặt lại mật khẩu trong vài phút. Kiểm tra cả hộp thư rác nhé.';
+          }catch(err){setAuthError(authMsg(err))}
+          btn.disabled=false;btn.textContent='Gửi mail đặt lại mật khẩu';
+        });}
+        var newPassForm=document.getElementById('newPassForm');
+        if(newPassForm){newPassForm.addEventListener('submit',async function(e){
+          e.preventDefault();setAuthError('');
+          var p1=document.getElementById('newPassword').value;
+          var p2=document.getElementById('newPassword2').value;
+          if(p1.length<6){setAuthError('Mật khẩu mới cần ít nhất 6 ký tự.');return}
+          if(p1!==p2){setAuthError('Hai lần nhập mật khẩu mới chưa khớp.');return}
+          var btn=document.getElementById('newPassBtn');btn.disabled=true;btn.textContent='Đang đổi…';
+          try{
+            var uu=await sb.auth.updateUser({password:p1});
+            if(uu.error)throw uu.error;
+            try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
+            sb.auth.getSession().then(function(r){return handleSession(r.data&&r.data.session)}).then(function(){showToast('Đã đổi mật khẩu mới — từ nay đăng nhập bằng mật khẩu mới nhé')}).catch(function(){});
+          }catch(err){setAuthError(authMsg(err));btn.disabled=false;btn.textContent='Đặt mật khẩu mới';}
+        });}
         document.getElementById('signupForm').addEventListener('submit',async function(e){
           e.preventDefault();setAuthError('');
           var btn=document.getElementById('signupBtn');btn.disabled=true;btn.textContent='Đang tạo…';
@@ -1910,7 +1961,7 @@
           }catch(e){showToast('Không tải được ảnh, vui lòng thử lại')}
           this.value='';
         });
-        sb.auth.onAuthStateChange(function(evt,session){handleSession(session)});
+        sb.auth.onAuthStateChange(function(evt,session){if(evt==='PASSWORD_RECOVERY'){showNewPassForm();return}handleSession(session)});
         sb.auth.getSession().then(function(r){handleSession(r.data&&r.data.session)}).catch(function(){});
       }
       initAuth();

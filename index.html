@@ -750,9 +750,20 @@
       </div>
       <form class="auth-form" id="loginForm">
         <div><label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="ban@fastcare.vn"></div>
-        <div id="loginPassWrap" hidden><label for="loginPassword">Mật khẩu</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+        <div id="loginPassWrap" hidden><label for="loginPassword">Mật khẩu</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="linklike" id="forgotPwLink">Quên mật khẩu?</button></div>
         <p class="auth-hint" id="loginHint">Tài khoản do FASTCARE cấp: chỉ cần nhập email là vào học ngay, không cần mật khẩu.</p>
         <button class="primary" type="submit" id="loginBtn">Vào học ngay</button>
+      </form>
+      <form class="auth-form" id="resetForm" hidden>
+        <div><label for="resetEmail">Email</label><input id="resetEmail" type="email" required autocomplete="email" placeholder="ban@fastcare.vn"></div>
+        <p class="auth-hint" id="resetMsg">Hệ thống sẽ gửi mail chứa liên kết đặt lại mật khẩu. Kiểm tra cả hộp thư rác nếu không thấy.</p>
+        <button class="primary" type="submit" id="resetBtn">Gửi mail đặt lại mật khẩu</button>
+        <button type="button" class="linklike" id="resetBackLink">← Quay lại đăng nhập</button>
+      </form>
+      <form class="auth-form" id="newPassForm" hidden>
+        <div><label for="newPassword">Mật khẩu mới</label><input id="newPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Ít nhất 6 ký tự"></div>
+        <div><label for="newPassword2">Nhập lại mật khẩu mới</label><input id="newPassword2" type="password" required minlength="6" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới"></div>
+        <button class="primary" type="submit" id="newPassBtn">Đặt mật khẩu mới</button>
       </form>
       <form class="auth-form" id="signupForm" hidden>
         <div><label for="signupName">Họ và tên</label><input id="signupName" type="text" required autocomplete="name" placeholder="Nguyễn Văn A"></div>
