@@ -15,6 +15,12 @@
       var module1Done=false;
       var myQuizAttempts=[];
       var sb=null,currentUser=null,userRole='staff',myProfile=null;
+      /* v65 (16/12): ghi nhan link recovery NGAY khi tai trang, truoc khi
+         supabase-js xu ly va xoa hash khoi URL — khong la form dat mat khau
+         moi khong bao gio hien (Kem bao bam link trong mail khong ra form). */
+      var _initHash=(window.location.hash||'');
+      var IS_RECOVERY=_initHash.indexOf('type=recovery')!==-1;
+      var RECOVERY_EXPIRED=_initHash.indexOf('error=')!==-1||_initHash.indexOf('error_code=')!==-1;
       function fmt(n){return Number(n||0).toLocaleString('vi-VN')}
       function initials(name){if(!name)return'?';var p=String(name).trim().split(/\s+/);if(p.length>1){return (p[p.length-2].charAt(0)+p[p.length-1].charAt(0)).toUpperCase()}return p[0].substring(0,2).toUpperCase()}
       function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -29,14 +35,31 @@
         if(m.indexOf('Unable to validate email')>-1||m.indexOf('Invalid email')>-1)return 'Địa chỉ email chưa hợp lệ.';
         return 'Có lỗi xảy ra, vui lòng thử lại.'+(m?' Chi tiết kỹ thuật: '+m:'');
       }
-      function setAuthError(t){var el=document.getElementById('authError');if(el)el.textContent=t||''}
+      function setAuthError(t){var el=document.getElementById('authError');if(el){el.classList.remove('ok');el.textContent=t||''}}
       function showNewPassForm(){
+        document.body.classList.add('locked');
         var tabs=document.querySelectorAll('[data-authmode]');tabs.forEach(function(x){x.style.display='none'});
         var lf=document.getElementById('loginForm');if(lf)lf.hidden=true;
         var sf=document.getElementById('signupForm');if(sf)sf.hidden=true;
         var rf=document.getElementById('resetForm');if(rf)rf.hidden=true;
         var nf=document.getElementById('newPassForm');if(nf)nf.hidden=false;
         setAuthError('');
+      }
+      /* v65 (16/12, Kem chot): doi mat khau xong bao thanh cong roi quay ve
+         man dang nhap, nhan su dang nhap bang mat khau moi vua tao. */
+      function showLoginAfterReset(email){
+        document.body.classList.add('locked');
+        var tabs=document.querySelectorAll('[data-authmode]');tabs.forEach(function(x){x.style.display='';x.classList.toggle('active',x.getAttribute('data-authmode')==='login')});
+        var nf=document.getElementById('newPassForm');if(nf)nf.hidden=true;
+        var rf=document.getElementById('resetForm');if(rf)rf.hidden=true;
+        var sf=document.getElementById('signupForm');if(sf)sf.hidden=true;
+        var lf=document.getElementById('loginForm');if(lf)lf.hidden=false;
+        var em=document.getElementById('loginEmail');if(em&&email)em.value=email;
+        var w=document.getElementById('loginPassWrap');if(w)w.hidden=false;
+        var hint=document.getElementById('loginHint');if(hint)hint.textContent='Đăng nhập bằng mật khẩu mới bạn vừa tạo nhé.';
+        var btn=document.getElementById('loginBtn');if(btn)btn.textContent='Đăng nhập';
+        var ae=document.getElementById('authError');if(ae){ae.textContent='Đổi mật khẩu thành công!';ae.classList.add('ok')}
+        var pw=document.getElementById('loginPassword');if(pw){pw.value='';pw.focus()}
       }
       function unlockApp(){document.body.classList.remove('locked')}
       function lockApp(){document.body.classList.add('locked');currentUser=null;userRole='staff';var an=document.getElementById('adminNav');if(an)an.style.display='none';setDashNavVisible(false)}
@@ -1761,7 +1784,7 @@
         switchAdminTab(canStudents?'students':'tools');
       }
       async function handleSession(session){
-        if((window.location.hash||'').indexOf('type=recovery')!==-1){showNewPassForm();return}
+        if(IS_RECOVERY){showNewPassForm();return}
         var _uid=session&&session.user?session.user.id:null;
         if(lastUid!==null&&_uid!==lastUid){location.reload();return}
         if(_uid)lastUid=_uid;
@@ -1874,8 +1897,11 @@
           try{
             var uu=await sb.auth.updateUser({password:p1});
             if(uu.error)throw uu.error;
+            IS_RECOVERY=false;
             try{history.replaceState(null,'',location.pathname+location.search)}catch(_e){}
-            sb.auth.getSession().then(function(r){return handleSession(r.data&&r.data.session)}).then(function(){showToast('Đã đổi mật khẩu mới — từ nay đăng nhập bằng mật khẩu mới nhé')}).catch(function(){});
+            var _em=(uu.data&&uu.data.user&&uu.data.user.email)||'';
+            try{await sb.auth.signOut()}catch(_e){}
+            showLoginAfterReset(_em);
           }catch(err){setAuthError(authMsg(err));btn.disabled=false;btn.textContent='Đặt mật khẩu mới';}
         });}
         document.getElementById('signupForm').addEventListener('submit',async function(e){
@@ -1961,7 +1987,9 @@
           }catch(e){showToast('Không tải được ảnh, vui lòng thử lại')}
           this.value='';
         });
-        sb.auth.onAuthStateChange(function(evt,session){if(evt==='PASSWORD_RECOVERY'){showNewPassForm();return}handleSession(session)});
+        sb.auth.onAuthStateChange(function(evt,session){if(evt==='PASSWORD_RECOVERY'){IS_RECOVERY=true;showNewPassForm();return}handleSession(session)});
+        if(IS_RECOVERY)showNewPassForm();
+        else if(RECOVERY_EXPIRED)setAuthError('Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được dùng rồi. Bấm “Quên mật khẩu?” để nhận mail mới nhé.');
         sb.auth.getSession().then(function(r){handleSession(r.data&&r.data.session)}).catch(function(){});
       }
       initAuth();
