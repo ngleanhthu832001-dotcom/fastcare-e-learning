@@ -1,12 +1,14 @@
 /* FASTCARE E-learning — Service Worker (PWA).
    Mục đích: cho phép cài app + tải nhanh. KHÔNG cache dữ liệu Supabase
    (đăng nhập, tiến trình, điểm số luôn lấy mới từ mạng).
-   - Trang điều hướng (index.html): network-first (luôn lấy bản mới nhất khi
-     có mạng, chỉ dùng cache khi mất mạng) — tránh kẹt bản cũ sau mỗi lần đẩy web.
-   - File tĩnh (JS, ảnh, icon): cache-first, tải mới rồi ghi đè cache.
+   - Trang điều hướng (index.html) + file JS: network-first (luôn lấy bản
+     mới nhất khi có mạng, chỉ dùng cache khi mất mạng) — tránh kẹt bản cũ
+     sau mỗi lần đẩy web (16/12: cache-first khiến máy Kem kẹt app.js cũ
+     dù tải lại nhiều lần).
+   - Ảnh/icon: cache-first.
    - Mọi request tới supabase.co và request không phải GET: chỉ đi mạng.
    Đổi CACHE khi muốn ép toàn bộ máy cập nhật vỏ app. */
-var CACHE = 'fastcare-elearning-v67';
+var CACHE = 'fastcare-elearning-v68';
 var CORE = [
   './',
   './index.html',
@@ -22,8 +24,15 @@ var CORE = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(CORE); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (c) {
+      /* cache:'reload' ép tải mới từ mạng, không lấy bản cũ trong
+         HTTP cache của trình duyệt ghi vào cache mới. */
+      return Promise.all(CORE.map(function (u) {
+        return fetch(u, { cache: 'reload' })
+          .then(function (res) { if (res && res.ok) return c.put(u, res); })
+          .catch(function () {});
+      }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -43,19 +52,23 @@ self.addEventListener('fetch', function (e) {
   // Dữ liệu Supabase + tài nguyên ngoài: không cache, chỉ đi mạng.
   if (url.hostname.indexOf('supabase.co') !== -1 || url.origin !== self.location.origin) return;
 
-  // Trang điều hướng: ưu tiên mạng, rớt mạng thì dùng cache.
-  if (req.mode === 'navigate' || req.destination === 'document') {
+  // Trang điều hướng + file JS: ưu tiên mạng, rớt mạng thì dùng cache.
+  if (req.mode === 'navigate' || req.destination === 'document' || /\.js$/.test(url.pathname)) {
     e.respondWith(
       fetch(req).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(req, copy); });
         return res;
-      }).catch(function () { return caches.match('./index.html'); })
+      }).catch(function () {
+        return caches.match(req).then(function (cached) {
+          return cached || caches.match('./index.html');
+        });
+      })
     );
     return;
   }
 
-  // File tĩnh: ưu tiên cache, chưa có thì tải rồi ghi vào cache.
+  // Ảnh/icon: ưu tiên cache, chưa có thì tải rồi ghi vào cache.
   e.respondWith(
     caches.match(req).then(function (cached) {
       if (cached) return cached;
