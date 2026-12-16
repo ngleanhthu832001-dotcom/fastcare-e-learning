@@ -62,7 +62,7 @@
         var pw=document.getElementById('loginPassword');if(pw){pw.value='';pw.focus()}
       }
       function unlockApp(){document.body.classList.remove('locked')}
-      function lockApp(){document.body.classList.add('locked');currentUser=null;userRole='staff';var an=document.getElementById('adminNav');if(an)an.style.display='none';setDashNavVisible(false)}
+      function lockApp(){document.body.classList.add('locked');currentUser=null;userRole='staff';setAdminNavVisible(false);setDashNavVisible(false)}
       async function fetchMyProfile(){
         var fields=[
           'full_name,role,department,employee_code,position,start_date,avatar_url,is_approved,is_rejected',
@@ -105,9 +105,9 @@
         var rg=document.getElementById('reminderGreeting');if(rg)rg.textContent=first+' ơi, mình hoàn thành bài đúng hạn để giữ chuỗi học nhé!';
         var dt=document.getElementById('demoTag');if(dt)dt.style.display='none';
         var roleEl=document.getElementById('userRole');
-        if(profile&&profile.role==='admin'){userRole='admin';roleEl.textContent='Quản trị viên';document.getElementById('adminNav').style.display=''}
-        else if(profile&&profile.role==='manager'){userRole='manager';roleEl.textContent='Quản lý';var _an2=document.getElementById('adminNav');if(_an2)_an2.style.display='none'}
-        else{userRole='staff';roleEl.textContent=(profile&&profile.position)||'Nhân sự FASTCARE';var _an=document.getElementById('adminNav');if(_an)_an.style.display=(myPerms&&myPerms.can_view_progress)?'':'none'}
+        if(profile&&profile.role==='admin'){userRole='admin';roleEl.textContent='Quản trị viên';setAdminNavVisible(true)}
+        else if(profile&&profile.role==='manager'){userRole='manager';roleEl.textContent='Quản lý';setAdminNavVisible(false)}
+        else{userRole='staff';roleEl.textContent=(profile&&profile.position)||'Nhân sự FASTCARE';setAdminNavVisible(!!(myPerms&&myPerms.can_view_progress))}
         setDashNavVisible(userRole==='admin'||(myPerms&&myPerms.can_view_progress));
         var ps=document.getElementById('permSection');if(ps)ps.hidden=!(profile&&profile.role==='admin');
         var ds=document.getElementById('dirSection');if(ds)ds.hidden=!(profile&&profile.role==='admin');
@@ -1187,6 +1187,7 @@
       function branchRegion(d){var n=String(d||'').replace(/^Chi nhánh\s*/,'');return REGION_OF[n]||null}
       function canViewDashboard(){return userRole==='admin'||(myPerms&&myPerms.can_view_progress)}
       function setDashNavVisible(show){document.querySelectorAll('.dashNav').forEach(function(b){b.style.display=show?'':'none'})}
+      function setAdminNavVisible(show){document.querySelectorAll('.adminNav').forEach(function(b){b.style.display=show?'':'none'})}
       function dashScopeLabel(){
         if(userRole==='admin')return 'Toàn hệ thống';
         var sc=myPerms&&myPerms.scope;
@@ -1355,7 +1356,8 @@
           }).join('')+'</div>';
           box.querySelectorAll('[data-ann-folder]').forEach(function(b){b.addEventListener('click',function(){openAnnReport(b.getAttribute('data-ann-folder'))})});
         }catch(e){
-          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo từng bộ khảo sát. Nếu đây là lần đầu dùng mục này, hãy chạy file SQL v15 (supabase-v15-announcement-report.sql) rồi bấm "↻ Tải lại".</p>';
+          var _m=(e&&e.message)||'';
+          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo từng bộ khảo sát, vui lòng bấm "↻ Tải lại".'+(_m?' Chi tiết kỹ thuật: '+escapeHtml(_m):'')+'</p>';
         }
       }
 
@@ -1422,7 +1424,8 @@
           }).join('')+'</div>';
           box.querySelectorAll('[data-laptop-folder]').forEach(function(b){b.addEventListener('click',function(){openLaptopGroup(Number(b.getAttribute('data-laptop-folder')))})});
         }catch(e){
-          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo Laptop — hãy chạy file SQL v24 rồi tải lại trang.</p>';
+          var _m=(e&&e.message)||'';
+          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo Laptop, vui lòng tải lại trang.'+(_m?' Chi tiết kỹ thuật: '+escapeHtml(_m):'')+'</p>';
         }
       }
       /* Bấm thư mục nhóm Laptop → mở màn hình báo cáo riêng, đúng form màn hình
@@ -1591,7 +1594,8 @@
           }).join('')+'</div>';
           box.querySelectorAll('[data-roadmap-folder]').forEach(function(b){b.addEventListener('click',function(){openRoadmapStage(Number(b.getAttribute('data-roadmap-folder')))})});
         }catch(e){
-          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo Lộ trình chung — hãy chạy file SQL v25 rồi tải lại trang.</p>';
+          var _m=(e&&e.message)||'';
+          box.innerHTML='<p class="muted-center">Chưa tải được báo cáo Lộ trình chung, vui lòng tải lại trang.'+(_m?' Chi tiết kỹ thuật: '+escapeHtml(_m):'')+'</p>';
         }
       }
       function openRoadmapStage(n){
@@ -1732,7 +1736,8 @@
           pagerState.dashAnn.page=1;
           renderAnnReport();
         }catch(e){
-          if(body)body.innerHTML='<p class="muted-center">Chưa tải được báo cáo chi tiết. Hãy chạy file SQL v15 rồi thử lại.</p>';
+          var _m=(e&&e.message)||'';
+          if(body)body.innerHTML='<p class="muted-center">Chưa tải được báo cáo chi tiết, vui lòng thử lại.'+(_m?' Chi tiết kỹ thuật: '+escapeHtml(_m):'')+'</p>';
         }
       }
       function renderAnnReport(){

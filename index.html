@@ -797,7 +797,7 @@
         <button data-view="route"><svg viewBox="0 0 24 24"><path d="M5 3v18M5 6h10l-2 3 2 3H5M5 17h13l-2 3"/></svg>Lộ trình</button>
         <button data-view="rank"><svg viewBox="0 0 24 24"><path d="M8 21v-8H3v8M14.5 21V3h-5v18M21 21V8h-5v13"/></svg>Xếp hạng</button>
         <button data-view="dash" class="dashNav" style="display:none"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v10h-8zM3 13h8v7H3z"/></svg>Dashboard</button>
-        <button data-view="admin" id="adminNav" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Quản trị<span class="nav-badge" id="adminBadge" style="display:none">0</span></button>
+        <button data-view="admin" id="adminNav" class="adminNav" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Quản trị<span class="nav-badge" id="adminBadge" style="display:none">0</span></button>
       </nav>
       <button class="logout-btn" id="logoutBtn">Đăng xuất</button>
     </aside>
@@ -815,7 +815,7 @@
 
 
         <div class="stat-grid" aria-label="Thống kê học tập mẫu">
-          <div class="stat"><span>XP tháng 10</span><b id="xpTotal">0</b><small id="xpDelta">+0 tuần này</small></div>
+          <div class="stat"><span>Tổng XP</span><b id="xpTotal">0</b><small id="xpDelta">+0 tuần này</small></div>
           <div class="stat"><span>Bài đã hoàn thành</span><b id="completedTotal">0/12</b><small id="progressNote">Dữ liệu mới nhất</small></div>
           <div class="stat"><span>Điểm quiz trung bình</span><b id="quizAvg">—</b><small id="quizAvgNote">Chưa có dữ liệu</small></div>
         </div>
@@ -1135,6 +1135,7 @@
     <button data-view="route"><svg viewBox="0 0 24 24"><path d="M5 3v18M5 6h10l-2 3 2 3H5M5 17h13l-2 3"/></svg>Lộ trình</button>
     <button data-view="rank"><svg viewBox="0 0 24 24"><path d="M8 21v-8H3v8M14.5 21V3h-5v18M21 21V8h-5v13"/></svg>Xếp hạng</button>
     <button data-view="dash" class="dashNav" style="display:none"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v10h-8zM3 13h8v7H3z"/></svg>Dashboard</button>
+    <button data-view="admin" class="adminNav" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Quản trị</button>
   </nav>
 
   <section class="reminder-panel" id="reminderPanel" aria-label="Nhắc nhở học tập">
