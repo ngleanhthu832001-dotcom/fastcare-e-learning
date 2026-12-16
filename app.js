@@ -1211,8 +1211,26 @@
         var r=52,c=(2*Math.PI*r).toFixed(1),f=(c*pct/100).toFixed(1);
         return '<svg viewBox="0 0 120 120" class="dash-donut" role="img" aria-label="Hoàn thành trung bình '+pct+'%"><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="#f0e3cd" stroke-width="14"/><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="#e84924" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+f+' '+c+'" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" class="dash-donut-num">'+pct+'%</text><text x="60" y="76" text-anchor="middle" class="dash-donut-sub">hoàn thành</text></svg>';
       }
-      function dashBarRow(label,sub,pct){
-        return '<div class="dash-bar-row"><div class="dash-bar-label"><b>'+escapeHtml(label)+'</b><span>'+escapeHtml(sub)+'</span></div><div class="dash-bar"><i style="width:'+pct+'%"></i></div><b class="dash-bar-pct">'+pct+'%</b></div>';
+      function dashBarRow(label,sub,pct,unit){
+        var click=unit?' dash-bar-click" data-unit="'+escapeHtml(unit)+'" role="button" tabindex="0" title="Bấm để xem danh sách nhân sự':'';
+        return '<div class="dash-bar-row'+click+'"><div class="dash-bar-label"><b>'+escapeHtml(label)+'</b><span>'+escapeHtml(sub)+'</span></div><div class="dash-bar"><i style="width:'+pct+'%"></i></div><b class="dash-bar-pct">'+pct+'%</b></div>';
+      }
+      /* v66 (16/12, Kem chot): bam thanh chi nhanh/phong ban -> bang xep hang
+         loc dung don vi do + cuon xuong bang. Quyen xem giu nguyen theo pham
+         vi du lieu da tai (QLCN chi thay chi nhanh minh). */
+      function wireDashBarClicks(body,unitSelId,pagerKey,renderFn,rowsId){
+        if(!body)return;
+        body.querySelectorAll('[data-unit]').forEach(function(el){
+          function go(){
+            var sel=document.getElementById(unitSelId);if(!sel)return;
+            sel.value=el.getAttribute('data-unit');
+            pagerState[pagerKey].page=1;renderFn();
+            var rows=document.getElementById(rowsId);
+            if(rows&&rows.scrollIntoView)rows.scrollIntoView({behavior:'smooth',block:'start'});
+          }
+          el.addEventListener('click',go);
+          el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+        });
       }
       async function renderDashboard(){
         var body=document.getElementById('dashBody');
@@ -1450,14 +1468,14 @@
           +'<div class="dash-stat"><b>'+(topBranch?escapeHtml(topBranch.name.replace(/^Chi nhánh\s*/,'')):'—')+'</b><span>Chi nhánh dẫn đầu</span><small>'+(topBranch?topBranch.done+'/'+topBranch.n+' người · '+topBranch.pct+'%':'Chưa có chi nhánh nào')+'</small></div>'
           +'<div class="dash-stat"><b>'+st.deck+'/'+st.total+'</b><span>Đã xem deck</span><small>'+(st.total-st.deck)+' người chưa xem</small></div></div>';
         if(byBranch.length){
-          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp. Bấm vào một chi nhánh để xem danh sách nhân sự.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct,b.name)}).join('')+'</div>';
         }
         var byRegion=annBranchStats(stores,byId,function(p){return branchRegion(p.department)});
         if(byRegion.length>1){
           h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo khu vực</h3><p>So sánh hai khu vực để xét thi đua.</p>'+byRegion.map(function(b){return dashBarRow('Khu vực '+b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
         }
         if(byDept.length){
-          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp. Bấm vào một phòng ban để xem danh sách nhân sự.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct,b.name)}).join('')+'</div>';
         }
         h+='<div class="dash-sec"><h3>Phân bố điểm</h3><p>Tỉ lệ từng mốc điểm trong số '+scored.length+' bài làm có chấm điểm.</p>'+bands.map(function(bd){var p=scored.length?Math.round(bd.n*100/scored.length):0;return dashBarRow(bd.label,bd.n+' người',p)}).join('')+'</div>';
         h+='<div class="dash-sec"><h3>Thứ hạng</h3><p>Xếp từ cao đến thấp theo điểm; cùng điểm thì người làm sớm hơn xếp trước. Người chưa làm ở cuối bảng.</p><div class="dash-tools"><input id="laptopReportSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="laptopReportUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select></div><div id="laptopReportRows"></div></div>';
@@ -1469,6 +1487,7 @@
         unitSel.innerHTML='<option value="">Tất cả đơn vị</option>'+units.map(function(u){return '<option>'+escapeHtml(u)+'</option>'}).join('');
         document.getElementById('laptopReportSearch').addEventListener('input',function(){pagerState.dashLaptop.page=1;renderDashLaptopGroupRows(n)});
         unitSel.addEventListener('change',function(){pagerState.dashLaptop.page=1;renderDashLaptopGroupRows(n)});
+        wireDashBarClicks(body,'laptopReportUnit','dashLaptop',function(){renderDashLaptopGroupRows(n)},'laptopReportRows');
         var rowsBox=document.getElementById('laptopReportRows');
         rowsBox.addEventListener('click',function(e){
           var b=e.target&&e.target.closest?e.target.closest('[data-laptop-detail]'):null;
@@ -1611,14 +1630,14 @@
           +'<div class="dash-stat"><b>'+(topBranch?escapeHtml(topBranch.name.replace(/^Chi nhánh\s*/,'')):'—')+'</b><span>Chi nhánh dẫn đầu</span><small>'+(topBranch?topBranch.done+'/'+topBranch.n+' người · '+topBranch.pct+'%':'Chưa có chi nhánh nào')+'</small></div>'
           +'<div class="dash-stat"><b>'+st.passed+'/'+st.total+'</b><span>Đã hoàn thành</span><small>'+(st.total-st.passed)+' người chưa xong</small></div></div>';
         if(byBranch.length){
-          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp. Bấm vào một chi nhánh để xem danh sách nhân sự.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct,b.name)}).join('')+'</div>';
         }
         var byRegion=annBranchStats(stores,byId,function(p){return branchRegion(p.department)});
         if(byRegion.length>1){
           h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo khu vực</h3><p>So sánh hai khu vực để xét thi đua.</p>'+byRegion.map(function(b){return dashBarRow('Khu vực '+b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
         }
         if(byDept.length){
-          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp. Bấm vào một phòng ban để xem danh sách nhân sự.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct,b.name)}).join('')+'</div>';
         }
         h+='<div class="dash-sec"><h3>Phân bố điểm</h3><p>Tỉ lệ từng mốc điểm trong số '+scored.length+' bài làm có chấm điểm.</p>'+bands.map(function(bd){var p=scored.length?Math.round(bd.n*100/scored.length):0;return dashBarRow(bd.label,bd.n+' người',p)}).join('')+'</div>';
         h+='<div class="dash-sec"><h3>Thứ hạng</h3><p>Xếp từ cao đến thấp theo điểm; cùng điểm thì người làm sớm hơn xếp trước. Người chưa làm ở cuối bảng.</p><div class="dash-tools"><input id="roadmapReportSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="roadmapReportUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select></div><div id="roadmapReportRows"></div></div>';
@@ -1630,6 +1649,7 @@
         unitSel.innerHTML='<option value="">Tất cả đơn vị</option>'+units.map(function(u){return '<option>'+escapeHtml(u)+'</option>'}).join('');
         document.getElementById('roadmapReportSearch').addEventListener('input',function(){pagerState.dashRoadmap.page=1;renderDashRoadmapStageRows(n)});
         unitSel.addEventListener('change',function(){pagerState.dashRoadmap.page=1;renderDashRoadmapStageRows(n)});
+        wireDashBarClicks(body,'roadmapReportUnit','dashRoadmap',function(){renderDashRoadmapStageRows(n)},'roadmapReportRows');
         var rowsBox=document.getElementById('roadmapReportRows');
         rowsBox.addEventListener('click',function(e){
           var b=e.target&&e.target.closest?e.target.closest('[data-roadmap-detail]'):null;
@@ -1742,21 +1762,35 @@
           +'<div class="dash-stat"><b>'+(topBranch?escapeHtml(topBranch.name.replace(/^Chi nhánh\s*/,'')):'—')+'</b><span>Chi nhánh dẫn đầu</span><small>'+(topBranch?topBranch.done+'/'+topBranch.n+' người · '+topBranch.pct+'%':'Chưa có chi nhánh nào')+'</small></div>'
           +'<div class="dash-stat"><b>'+done+'/'+total+'</b><span>Đã làm / Trong phạm vi</span><small>'+(total-done)+' người chưa làm</small></div></div>';
         if(byBranch.length){
-          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo chi nhánh</h3><p>Chi nhánh nào làm nhiều nhất — xếp từ cao đến thấp. Bấm vào một chi nhánh để xem danh sách nhân sự.</p>'+byBranch.map(function(b){return dashBarRow(b.name.replace(/^Chi nhánh\s*/,''),b.done+'/'+b.n+' người đã làm',b.pct,b.name)}).join('')+'</div>';
         }
         if(byDept.length){
-          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct)}).join('')+'</div>';
+          h+='<div class="dash-sec"><h3>Tỉ lệ hoàn thành theo phòng ban</h3><p>Khối Văn phòng — xếp từ cao đến thấp. Bấm vào một phòng ban để xem danh sách nhân sự.</p>'+byDept.map(function(b){return dashBarRow(b.name,b.done+'/'+b.n+' người đã làm',b.pct,b.name)}).join('')+'</div>';
         }
         h+='<div class="dash-sec"><h3>Phân bố điểm</h3><p>Tỉ lệ từng mốc điểm trong số '+scoredN+' bài làm có chấm điểm.</p>'+bands.map(function(bd){var p=scoredN?Math.round(bd.n*100/scoredN):0;return dashBarRow(bd.label,bd.n+' người',p)}).join('')+'</div>';
-        h+='<div class="dash-sec"><h3>Thứ hạng</h3><p>Xếp từ cao đến thấp theo điểm; cùng điểm thì người làm sớm hơn xếp trước. Người chưa làm ở cuối bảng.</p><div id="annReportRows"></div></div>';
+        h+='<div class="dash-sec"><h3>Thứ hạng</h3><p>Xếp từ cao đến thấp theo điểm; cùng điểm thì người làm sớm hơn xếp trước. Người chưa làm ở cuối bảng.</p><div class="dash-tools"><input id="annReportSearch" type="search" placeholder="Tìm tên, mã nhân sự…" aria-label="Tìm nhân sự"><select id="annReportUnit" aria-label="Lọc đơn vị"><option value="">Tất cả đơn vị</option></select></div><div id="annReportRows"></div></div>';
         body.innerHTML=h;
+        var units=[];inScope.forEach(function(p){if(p.department&&units.indexOf(p.department)<0)units.push(p.department)});
+        units.sort(function(a,b){return a.localeCompare(b,'vi')});
+        var unitSel=document.getElementById('annReportUnit');
+        unitSel.innerHTML='<option value="">Tất cả đơn vị</option>'+units.map(function(u){return '<option>'+escapeHtml(u)+'</option>'}).join('');
+        document.getElementById('annReportSearch').addEventListener('input',function(){pagerState.dashAnn.page=1;renderAnnReportRows()});
+        unitSel.addEventListener('change',function(){pagerState.dashAnn.page=1;renderAnnReportRows()});
+        wireDashBarClicks(body,'annReportUnit','dashAnn',renderAnnReportRows,'annReportRows');
         renderAnnReportRows();
       }
       function renderAnnReportRows(){
         var box=document.getElementById('annReportRows');
         if(!box||!annReportAnn)return;
         var ranked=annRankRows(annReportDetail,annReportInScope);
-        var all=ranked.done.concat(ranked.notDone);
+        var qEl=document.getElementById('annReportSearch'),uEl=document.getElementById('annReportUnit');
+        var q=qEl?(qEl.value||'').toLowerCase():'',u=uEl?uEl.value:'';
+        function annRowOk(r){
+          if(u&&r.department!==u)return false;
+          if(q&&(r.full_name||'').toLowerCase().indexOf(q)<0&&(r.employee_code||'').toLowerCase().indexOf(q)<0)return false;
+          return true;
+        }
+        var all=ranked.done.filter(annRowOk).concat(ranked.notDone.filter(annRowOk));
         var page=pagerSlice(all,'dashAnn');
         var h='';
         if(!all.length){h='<p class="muted-center">Không có nhân sự nào trong phạm vi của bạn.</p>'}
