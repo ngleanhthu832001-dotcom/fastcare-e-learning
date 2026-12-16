@@ -1049,7 +1049,8 @@
           });
           box.scrollIntoView({behavior:'smooth',block:'nearest'});
         }catch(e){
-          box.innerHTML='<div class="side-card"><h3>Bài làm</h3><p class="muted-center">Chưa tải được bài làm. Có thể database chưa có hàm get_user_attempts — hãy chạy file SQL v22 (supabase-v22-luu-dap-an-tung-cau-2026-11-23.sql) rồi thử lại.</p></div>';
+          var _m=(e&&e.message)||'';
+          box.innerHTML='<div class="side-card"><h3>Bài làm</h3><p class="muted-center">Chưa tải được bài làm, vui lòng thử lại sau.'+(_m?' Chi tiết kỹ thuật: '+escapeHtml(_m):'')+'</p></div>';
           box.scrollIntoView({behavior:'smooth',block:'nearest'});
         }
       }
@@ -1314,7 +1315,7 @@
         box.innerHTML='<div class="dash-row dash-row-head"><span>Nhân sự ('+rows.length+')</span><span>Tiến độ</span><span class="xp">Tổng XP</span><span class="dash-last">Hoạt động gần nhất</span><span>Bài làm</span></div>'+page.map(function(p){
           var total=p.lessons_total||3,done=p.lessons_done||0,pct=Math.round(done*100/total);
           var last=p.last_activity?new Date(p.last_activity).toLocaleDateString('vi-VN'):'Chưa học';
-          return '<div class="dash-row"><div class="person"><div class="person-dot">'+dotAvatar(null,p.full_name)+'</div><div><strong'+(canDetail?' data-dash-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><div class="dash-bar"><i style="width:'+pct+'%"></i></div><b>'+done+'/'+total+' · '+pct+'%</b></div><span class="xp"><b>'+fmt(p.total_xp)+'</b></span><span class="dash-last">'+last+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-dash-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
+          return '<div class="dash-row"><div class="person"><div class="person-dot">'+dotAvatar(null,p.full_name)+'</div><div><strong'+(canDetail?' data-dash-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><div class="dash-bar"><i style="width:'+pct+'%"></i></div><b>'+done+'/'+total+' · '+pct+'%</b></div><span class="xp"><b>'+fmt(p.total_xp)+'</b></span><span class="dash-last">'+last+'</span>'+((canDetail&&p.last_activity)?'<span class="dash-detail"><button class="restore-btn" type="button" data-dash-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
         }).join('')+pagerHTML('dash',rows.length);
       }
 
@@ -1522,7 +1523,7 @@
           var deck=(p.deck_done&&p.deck_done[i])?'✓':'–';
           var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
           var st=laptopPersonStatus(p,n);
-          return '<div class="dash-row"><div class="person"><div class="person-dot">'+rank+'</div><div><strong'+(canDetail?' data-laptop-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+deck+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-laptop-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
+          return '<div class="dash-row"><div class="person"><div class="person-dot">'+rank+'</div><div><strong'+(canDetail?' data-laptop-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+deck+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+((canDetail&&(b!==null||deck==='✓'))?'<span class="dash-detail"><button class="restore-btn" type="button" data-laptop-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
         }).join('')+pagerHTML('dashLaptop',all.length);
       }
       /* ===== Báo cáo Lộ trình chung — 30 ngày hội nhập (SQL v25 + client v62, sếp muốn thể hiện, Kem báo 10/12) =====
@@ -1684,7 +1685,7 @@
           var did=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?'✓':'–';
           var b=(p.quiz_best&&p.quiz_best[i]!==null&&p.quiz_best[i]!==undefined)?Number(p.quiz_best[i]):null;
           var st=roadmapPersonStatus(p,n);
-          return '<div class="dash-row"><div class="person"><div class="person-dot">'+rank+'</div><div><strong'+(canDetail?' data-roadmap-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+did+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+(canDetail?'<span class="dash-detail"><button class="restore-btn" type="button" data-roadmap-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
+          return '<div class="dash-row"><div class="person"><div class="person-dot">'+rank+'</div><div><strong'+(canDetail?' data-roadmap-detail="'+p.user_id+'" style="cursor:pointer" title="Xem bài làm"':'')+'>'+escapeHtml(p.full_name||'Học viên')+'</strong><span>'+escapeHtml(p.department||'')+(p.employee_code?' · '+escapeHtml(p.employee_code):'')+(p.position?' · '+escapeHtml(p.position):'')+'</span></div></div><div class="dash-pct"><b>'+did+'</b></div><span class="xp"><b>'+(b===null?'—':b+'/10')+'</b></span><span class="dash-last">'+st+'</span>'+((canDetail&&(b!==null||(p.stage_done&&p.stage_done[i])))?'<span class="dash-detail"><button class="restore-btn" type="button" data-roadmap-detail="'+p.user_id+'">Xem bài làm</button></span>':'<span class="dash-detail"></span>')+'</div>';
         }).join('')+pagerHTML('dashRoadmap',all.length);
       }
       function annBranchStats(inScope,detailById,keyFn){
