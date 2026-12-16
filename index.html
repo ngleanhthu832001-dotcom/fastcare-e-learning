@@ -319,6 +319,23 @@
     @media(max-width:700px){
       .topline{margin-bottom:18px}.topline p{font-size:12px}.hero{grid-template-columns:1fr;padding:26px 22px}.hero-score{width:130px;height:130px;justify-self:start}.hero-score:before{width:100px;height:100px}.hero-score b{font-size:35px}.hero h1{font-size:39px}.course{grid-template-columns:58px minmax(0,1fr) auto;padding:12px;gap:12px}.thumb{width:58px;height:64px}.thumb svg{width:27px}.stat-grid{gap:8px}.stat{padding:13px}.stat b{font-size:21px}.route-hero{display:block}.module{grid-template-columns:46px 1fr;gap:12px}.route-track:before{left:22px}.module-num{width:46px;height:46px;font-size:12px}.module-card{display:block;padding:15px}.status-chip{display:inline-block;margin-top:10px}.podium{gap:6px}.podium-card{padding:13px 5px}.podium-card strong{font-size:11px}.rank-row{grid-template-columns:34px minmax(0,1fr) minmax(66px,auto);padding:12px;gap:8px}.perm-row{grid-template-columns:34px minmax(0,1fr) minmax(66px,auto) minmax(66px,auto)}.rank-row .dept,.rank-head .dept{display:none}.rank-head{font-size:9px}.person-dot{width:30px;height:30px}.person strong{font-size:11px}.xp{font-size:12px}.keypoints{grid-template-columns:1fr}.lesson-overlay{padding:0}.lesson{height:100dvh;max-height:none;border-radius:0}.video-mock{aspect-ratio:16/9}.lesson-body{padding:20px}.lesson-body h2{font-size:28px}.quiz-footer{align-items:stretch;flex-direction:column}.quiz-footer .primary{justify-content:center}.lesson-split{grid-template-columns:1fr}.lesson-video-col{position:static}
     }
+    /* Quan tri tren dien thoai (Kem bao 16/12): bang tai khoan thanh the
+       tung nguoi, khong chen cot, khong de chu. */
+    @media(max-width:700px){
+      .rank-head.perm-row{display:none}
+      .perm-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"person person" "status status" "role del";row-gap:10px;column-gap:10px;padding:14px 12px;align-items:center}
+      .perm-row>b{display:none}
+      .perm-row .person{grid-area:person;min-width:0}
+      .perm-row .person>div{min-width:0}
+      .perm-row .person strong{font-size:14px}
+      .perm-row .person span{font-size:12px;overflow-wrap:anywhere}
+      .perm-row .dept{display:block;grid-area:status}
+      .perm-row .xp{text-align:left}
+      .perm-row>:nth-child(4){grid-area:role}
+      .perm-row>:nth-child(5){grid-area:del}
+      .perm-row .role-select{width:100%;padding:10px 12px;font-size:13px}
+      .perm-row .del-btn{padding:10px 14px;font-size:12px}
+    }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toast{transition:none}}
 
     /* Playful FASTCARE learning layer */
