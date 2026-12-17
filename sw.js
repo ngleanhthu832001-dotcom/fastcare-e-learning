@@ -8,7 +8,7 @@
    - Ảnh/icon: cache-first.
    - Mọi request tới supabase.co và request không phải GET: chỉ đi mạng.
    Đổi CACHE khi muốn ép toàn bộ máy cập nhật vỏ app. */
-var CACHE = 'fastcare-elearning-v70';
+var CACHE = 'fastcare-elearning-v71';
 var CORE = [
   './',
   './index.html',

@@ -634,6 +634,9 @@
     @media(max-width:700px){.seed-top{flex-direction:column;align-items:flex-start}.seed-art{align-self:center}.seed-stages{grid-template-columns:repeat(3,1fr);gap:14px 8px}}
     .dev-path-layout{display:grid;grid-template-columns:300px 1fr;gap:26px;align-items:start}
     @media(max-width:900px){.dev-path-layout{grid-template-columns:1fr}}
+    /* Dien thoai: noi dung bai hoc len truoc, danh sach giai doan xuong duoi
+       (17/12 ky thuat khong thay bai Laptop vi noi dung nam duoi danh sach). */
+    @media(max-width:900px){.dev-path-layout>section{order:1}.dev-path-layout>.dev-side{order:2}}
     .dev-side{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--surface)}
     .dev-side-head{background:var(--brand-strong);color:#fff;padding:20px 20px 18px}
     .dev-side-head .kicker{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffc79a;margin:0 0 6px}
