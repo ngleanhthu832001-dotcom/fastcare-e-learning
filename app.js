@@ -250,7 +250,7 @@
         var upd={full_name:row.name,is_approved:true,is_rejected:false};
         if(row.unit)upd.department=row.unit;
         if(row.position)upd.position=row.position;
-        if(row.code)upd.staff_code=row.code;
+        if(row.code)upd.employee_code=row.code;
         if(row.start)upd.start_date=row.start;
         var u=await sb.from('profiles').update(upd).eq('id',user.id);
         try{await tc.auth.signOut()}catch(e){}
@@ -637,10 +637,10 @@
           var res=await sb.rpc('get_staff_directory');
           if(res.error)throw res.error;
           dirRows=res.data||[];
-          var pr=await sb.from('profiles').select('email,full_name,staff_code,position,department,start_date');
+          var pr=await sb.from('profiles').select('email,full_name,employee_code,position,department,start_date');
           if(!pr.error){dirRegEmails={};(pr.data||[]).forEach(function(x){if(x.email)dirRegEmails[x.email.toLowerCase()]=true});
             var dirEmails={};dirRows.forEach(function(d){if(d.email)dirEmails[d.email.toLowerCase()]=1});
-            dirWebOnly=(pr.data||[]).filter(function(x){return x.email&&!dirEmails[x.email.toLowerCase()]}).map(function(x){return{full_name:x.full_name,email:x.email,employee_code:x.staff_code,position:x.position,department:x.department,start_date:x.start_date,web:true}});
+            dirWebOnly=(pr.data||[]).filter(function(x){return x.email&&!dirEmails[x.email.toLowerCase()]}).map(function(x){return{full_name:x.full_name,email:x.email,employee_code:x.employee_code,position:x.position,department:x.department,start_date:x.start_date,web:true}});
           }
           var unitSel=document.getElementById('dirUnit');
           var cur=unitSel.value;
