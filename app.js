@@ -1374,6 +1374,7 @@
       var dashLaptopRows=[],dashLaptopOpenGroup=null;
       function laptopIsInPopulation(p){
         var pos=normPosStr(p&&p.position?String(p.position):'');
+        if(pos.indexOf('phan cung')>-1)return false; /* Ky thuat Phan cung khong hoc Laptop (Kem chot 18/12): khong tinh vao ti le */
         if(pos.indexOf('ki thuat')>-1||pos.indexOf('hoc viec')>-1)return true; /* normPosStr doi y->i: 'Ky thuat' thanh 'ki thuat' */
         return pos.indexOf('quan li chi nhanh')>-1||pos.indexOf('pho quan li')>-1;
       }
